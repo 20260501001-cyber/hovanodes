@@ -14,7 +14,7 @@ export default async function LogsPage() {
     .limit(300);
   return (
     <>
-      <PageTitle>İşlem kayıtları</PageTitle>
+      <PageTitle description="Panelde yapılan önemli işlemlerin kaydı: kim, ne zaman, neyi değiştirdi.">İşlem kayıtları</PageTitle>
       <Table head={["Zaman", "Kim", "İşlem", "Hedef"]}>
         {rows.map(({ l, email }) => (
           <tr key={l.id}>

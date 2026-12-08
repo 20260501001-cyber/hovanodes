@@ -19,7 +19,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const canRoles = can(me, "settings.manage");
   return (
     <>
-      <PageTitle>Kullanıcılar</PageTitle>
+      <PageTitle description="Kayıtlı müşteriler ve ekip. Rol atayabilir, şüpheli hesapları yasaklayabilirsin.">Kullanıcılar</PageTitle>
       <form className="mb-4 flex gap-2">
         <Input name="q" defaultValue={q} placeholder="E-posta veya isim ara" />
       </form>
@@ -39,7 +39,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             </Td>
             <Td>
               {canRoles ? (
-                <ActionForm action={setUserRole} submit="Kaydet" className="flex gap-2" buttonClass="text-xs underline">
+                <ActionForm action={setUserRole} submit="Kaydet" className="flex gap-2" buttonClass="btn-xs">
                   <input type="hidden" name="userId" value={u.id} />
                   <Select name="roleId" defaultValue={u.roleId ?? ""} className="py-1 text-xs">
                     <option value="">Müşteri</option>
@@ -53,12 +53,12 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             <Td className="space-y-1 text-right text-xs">
               {u.flaggedForReview && (
                 <div className="flex justify-end gap-3">
-                  <form action={approveFlagged.bind(null, u.id)}><button className="text-green-400 underline">Onayla</button></form>
-                  <form action={rejectFlagged.bind(null, u.id)}><button className="text-red-400 underline">Reddet</button></form>
+                  <form action={approveFlagged.bind(null, u.id)}><button className="btn-xs btn-xs-ok">Onayla</button></form>
+                  <form action={rejectFlagged.bind(null, u.id)}><button className="btn-xs btn-xs-bad">Reddet</button></form>
                 </div>
               )}
               <form action={toggleBan.bind(null, u.id)}>
-                <button className="underline">{u.bannedAt ? "Yasağı kaldır" : "Yasakla"}</button>
+                <button className="btn-xs btn-xs-bad">{u.bannedAt ? "Yasağı kaldır" : "Yasakla"}</button>
               </form>
             </Td>
           </tr>

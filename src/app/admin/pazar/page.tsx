@@ -29,7 +29,7 @@ export default async function AdminMarket() {
   ]);
   return (
     <div className="space-y-6">
-      <PageTitle>Pazar yeri</PageTitle>
+      <PageTitle description="Onay bekleyen ürünler, satıcılar ve para çekme talepleri.">Pazar yeri</PageTitle>
       <p className="text-sm text-muted">Komisyon, en az çekim ve dosya boyutu Ayarlar → Pazar yeri bölümünden değişir.</p>
       <Card title="Ürünler">
         {items.length === 0 ? (
@@ -45,7 +45,7 @@ export default async function AdminMarket() {
                 </Td>
                 <Td>{seller}</Td>
                 <Td>${item.priceUsd}</Td>
-                <Td><a className="underline" href={`/api/market/${item.id}/download`}>{item.fileName} ({fmtSize(item.fileSize)})</a></Td>
+                <Td><a className="font-semibold text-link hover:underline" href={`/api/market/${item.id}/download`}>{item.fileName} ({fmtSize(item.fileSize)})</a></Td>
                 <Td>{LABEL[item.status]}</Td>
                 <Td>
                   <ActionForm action={setItemStatus} submit="Uygula" className="flex flex-wrap items-center gap-2" buttonClass="btn-mc-ghost">
@@ -76,7 +76,7 @@ export default async function AdminMarket() {
                 <Td>${w.amountUsd}</Td>
                 <Td>{w.status === "pending" ? "Bekliyor" : w.status === "paid" ? "Ödendi" : "Reddedildi"}</Td>
                 <Td>
-                  <ActionForm action={revealDetails} submit="Göster" className="" buttonClass="text-sm underline">
+                  <ActionForm action={revealDetails} submit="Göster" className="" buttonClass="btn-xs">
                     <input type="hidden" name="id" value={w.id} />
                   </ActionForm>
                 </Td>

@@ -15,7 +15,18 @@ export const revalidate = 60;
 
 const BASE = process.env.APP_URL ?? "https://hovanodes.com";
 
-const SOFTWARE = ["Paper", "Purpur", "Fabric", "Forge", "NeoForge", "Spigot", "Folia", "Velocity", "BungeeCord", "Vanilla"];
+const SOFTWARE_INFO: [string, string][] = [
+  ["Paper", "Eklentili sunucuların standardı"],
+  ["Purpur", "Paper + ekstra ayarlar"],
+  ["Folia", "Çok çekirdekli büyük haritalar"],
+  ["Spigot", "Klasik eklenti desteği"],
+  ["Fabric", "Hafif modlar, hızlı güncelleme"],
+  ["Forge", "Büyük mod paketleri"],
+  ["NeoForge", "Forge'un yeni nesli"],
+  ["Velocity", "Birden çok sunucuyu bağla"],
+  ["Vanilla", "Hiç dokunulmamış Minecraft"],
+];
+const SOFTWARE = SOFTWARE_INFO.map(([n]) => n);
 
 const FALLBACK: Record<string, PlanCard[]> = {
   minecraft: [
@@ -100,7 +111,7 @@ function HeroPreview({ active }: { active: number }) {
           <Icon name="bell" className="h-[18px] w-[18px]" />
         </span>
       </div>
-      <p className="mt-6 text-[26px] font-bold tracking-tight">İyi akşamlar, Deniz 👋</p>
+      <p className="mt-6 text-[26px] font-bold tracking-tight">İyi akşamlar, Deniz</p>
       <p className="text-[15px] text-muted">Hizmetlerin ve faturaların tek bakışta.</p>
       <div className="mt-5 grid grid-cols-2 gap-3">
         <div className="relative overflow-hidden rounded-2xl bg-[#ececec] p-4 text-[#0a0a0a]">
@@ -175,7 +186,7 @@ export default async function Home() {
           <div>
             <p className="text-[15px] font-medium text-muted">
               <span className="mr-2 inline-block h-2 w-2 rounded-full bg-accent align-middle" />
-              Şu an {fmt(stats.active)} sunucu çalışıyor
+              {stats.active >= 10 ? `Şu an ${fmt(stats.active)} sunucu çalışıyor` : "Yeni üyelere kalıcı ücretsiz Minecraft sunucusu"}
             </p>
             <h1 className="mt-5 text-[42px] font-extrabold leading-[1.05] tracking-tight sm:text-[64px]">
               Minecraft sunucun
@@ -198,23 +209,83 @@ export default async function Home() {
           <HeroPreview active={stats.active} />
         </section>
 
-        {/* Rakamlar */}
+        {/* Rakamlar: topluluk büyüyene kadar canlı sayılar yerine sabit gerçekler gösterilir */}
         <section className="mx-auto grid max-w-7xl gap-4 px-3 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
-          <div className="relative overflow-hidden rounded-[22px] bg-[#ececec] p-6 text-[#0a0a0a]">
-            <div className="dot-map pointer-events-none absolute inset-0" aria-hidden />
-            <p className="relative text-[15px] font-medium">Kayıtlı oyuncu</p>
-            <p className="relative mt-2 text-[40px] font-bold leading-none tracking-tight">{fmt(stats.users)}</p>
+          {(stats.users >= 100
+            ? [
+                ["Kayıtlı oyuncu", fmt(stats.users), "ve her gün artıyor"],
+                ["Açılan sunucu", fmt(stats.total), "ilk günden bu yana"],
+                ["Şu an çalışan", fmt(stats.active), "sunucu ve bot"],
+                ["Çevrimiçi AFK bot", fmt(afkOnline), "şu an oyunda"],
+              ]
+            : [
+                ["Başlangıç", "₺0", "Kalıcı ücretsiz sunucu, kart bilgisi yok"],
+                ["Kurulum", "~30 sn", "Ödeme onaylanınca otomatik açılır"],
+                ["Yazılım", `${SOFTWARE.length}+`, "Paper'dan NeoForge'a, panelden seçilir"],
+                ["İade", "3 gün", "İlk siparişte sebep sormadan"],
+              ]
+          ).map(([l, v, d], i) =>
+            i === 0 ? (
+              <div key={l} className="relative overflow-hidden rounded-[22px] bg-[#ececec] p-6 text-[#0a0a0a]">
+                <div className="dot-map pointer-events-none absolute inset-0" aria-hidden />
+                <p className="relative text-[15px] font-medium">{l}</p>
+                <p className="relative mt-2 text-[40px] font-bold leading-none tracking-tight">{v}</p>
+                <p className="relative mt-3 text-sm text-black/55">{d}</p>
+              </div>
+            ) : (
+              <div key={l} className="rounded-[22px] border border-border bg-surface p-6">
+                <p className="text-[15px] font-medium text-foreground/85">{l}</p>
+                <p className="mt-2 text-[40px] font-bold leading-none tracking-tight">{v}</p>
+                <p className="mt-3 text-sm text-muted">{d}</p>
+              </div>
+            ),
+          )}
+        </section>
+
+        {/* Nasıl çalışır */}
+        <section className="mx-auto max-w-7xl px-3 pt-28 sm:px-6">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <h2 className="max-w-2xl text-[34px] font-extrabold leading-[1.1] tracking-tight sm:text-[44px]">Kayıttan oyuna üç adım</h2>
+            <p className="max-w-md text-[17px] leading-relaxed text-muted">Teknik bilgi gerekmiyor. Sunucuyu biz kuruyoruz, sen arkadaşlarına adresi gönderiyorsun.</p>
           </div>
-          {[
-            ["Açılan sunucu", fmt(stats.total)],
-            ["Şu an çalışan", fmt(stats.active)],
-            ["Çevrimiçi AFK bot", fmt(afkOnline)],
-          ].map(([l, v]) => (
-            <div key={l} className="rounded-[22px] border border-border bg-surface p-6">
-              <p className="text-[15px] font-medium text-foreground/85">{l}</p>
-              <p className="mt-2 text-[40px] font-bold leading-none tracking-tight">{v}</p>
-            </div>
-          ))}
+          <ol className="mt-10 grid gap-4 lg:grid-cols-3">
+            <li className="card-mc flex flex-col p-6">
+              <span className="text-sm font-semibold text-muted">Adım 1</span>
+              <p className="mt-2 text-xl font-bold">Hesabını aç</p>
+              <p className="mt-2 text-[15px] leading-relaxed text-muted">Ad, e-posta ve şifre. Onay linkine tıkladığında hesabın hazır.</p>
+              <div className="mt-6 space-y-2 rounded-2xl bg-panel p-4" aria-hidden>
+                <div className="rounded-xl border border-border bg-background/60 px-3.5 py-2.5 text-sm text-muted">deniz@mail.com</div>
+                <div className="rounded-xl border border-border bg-background/60 px-3.5 py-2.5 text-sm tracking-widest text-muted">••••••••</div>
+                <div className="rounded-xl bg-accent px-3.5 py-2.5 text-center text-sm font-semibold text-accent-ink">Hesabımı oluştur</div>
+              </div>
+            </li>
+            <li className="card-mc flex flex-col p-6">
+              <span className="text-sm font-semibold text-muted">Adım 2</span>
+              <p className="mt-2 text-xl font-bold">Adını seç, sunucunu aç</p>
+              <p className="mt-2 text-[15px] leading-relaxed text-muted">Sunucuna bir adres ver. Kurulum arka planda kendiliğinden tamamlanır.</p>
+              <div className="mt-6 space-y-3 rounded-2xl bg-panel p-4" aria-hidden>
+                <div className="flex overflow-hidden rounded-xl border border-border text-sm">
+                  <span className="flex-1 bg-background/60 px-3.5 py-2.5 font-semibold">kalekoy</span>
+                  <span className="bg-surface-2 px-3 py-2.5 font-mono text-[13px] text-muted">.play.hovanodes.com</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-surface-2">
+                  <div className="h-full w-4/5 rounded-full bg-accent" />
+                </div>
+                <p className="text-[13px] text-muted">Sunucu kuruluyor... yüzde 80</p>
+              </div>
+            </li>
+            <li className="card-mc flex flex-col p-6">
+              <span className="text-sm font-semibold text-muted">Adım 3</span>
+              <p className="mt-2 text-xl font-bold">Arkadaşlarını çağır</p>
+              <p className="mt-2 text-[15px] leading-relaxed text-muted">Adresi paylaş, oyuna girin. Eklentileri ve ayarları panelden istediğin zaman değiştir.</p>
+              <div className="mt-6 space-y-1.5 rounded-2xl bg-[#08080a] p-4 font-mono text-[12.5px] leading-relaxed text-muted" aria-hidden>
+                <p>[20:14:02] Done (3.1s)! For help, type &quot;help&quot;</p>
+                <p className="text-foreground/85">[20:14:40] Deniz joined the game</p>
+                <p className="text-foreground/85">[20:15:03] Ece joined the game</p>
+                <p className="text-accent">[20:15:09] &lt;Ece&gt; geldim, nereye kuruyoruz?</p>
+              </div>
+            </li>
+          </ol>
         </section>
 
         {/* Paketler */}
@@ -301,9 +372,26 @@ export default async function Home() {
             </Link>
           </div>
 
-          <p className="mt-8 text-[15px] text-faint">
-            Desteklenen yazılımlar: {SOFTWARE.join(", ")}. Discord botları için Node.js ve Python.
-          </p>
+        </section>
+
+        {/* Yazılımlar */}
+        <section className="mx-auto max-w-7xl px-3 pt-28 sm:px-6">
+          <div className="grid gap-10 lg:grid-cols-[1fr_1.5fr]">
+            <div>
+              <h2 className="text-[34px] font-extrabold leading-[1.1] tracking-tight sm:text-[44px]">Sevdiğin yazılımla başla</h2>
+              <p className="mt-4 max-w-md text-[17px] leading-relaxed text-muted">
+                Sunucu yazılımını ve Minecraft sürümünü panelden seçersin. Değiştirmek istediğinde dünyan silinmeden yeniden kurulur. Discord botları için Node.js ve Python hazır.
+              </p>
+            </div>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {SOFTWARE_INFO.map(([name, note]) => (
+                <li key={name} className="rounded-2xl border border-border bg-surface px-4 py-3.5">
+                  <p className="text-[15px] font-semibold">{name}</p>
+                  <p className="mt-0.5 text-[13px] text-muted">{note}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
 
         {/* Farklar */}

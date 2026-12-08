@@ -34,7 +34,7 @@ export default async function Wallet({ searchParams }: { searchParams: Promise<{
   } catch {}
   return (
     <div className="space-y-6">
-      <PageTitle>Bakiye</PageTitle>
+      <PageTitle description="Pazar yeri satışlarından kazandığın tutar. Pazarda alışverişte kullanabilir ya da çekebilirsin.">Bakiye</PageTitle>
       {odeme && <p className="rounded-lg border border-green-800 p-3 text-sm text-green-400">Ödeme alındı, bakiyen birkaç saniye içinde güncellenir.</p>}
       <div className="grid gap-6 md:grid-cols-2">
         <Card title="Mevcut bakiye">

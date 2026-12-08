@@ -71,7 +71,7 @@ export default async function PanelHome() {
     <>
       <h1 className="flex flex-wrap items-center gap-3 text-[34px] font-bold leading-tight tracking-tight sm:text-[46px]">
         {greeting()}
-        {first ? `, ${first}` : ""} <span aria-hidden>👋</span>
+        {first ? `, ${first}` : ""}
       </h1>
       <p className="mt-2 text-lg text-muted">Hizmetlerin ve faturaların tek bakışta.</p>
 

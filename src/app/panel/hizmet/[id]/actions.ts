@@ -12,6 +12,8 @@ import * as ptero from "@/lib/providers/pterodactyl";
 import { syncDns } from "@/lib/provisioning";
 import { pteroContext } from "@/lib/server-panel";
 import { setCancelAtPeriodEnd } from "@/lib/polar";
+import { audit } from "@/lib/notify";
+import { getSetting } from "@/lib/settings";
 
 const safePath = (p: string) => {
   const clean = "/" + p.replace(/\\/g, "/").split("/").filter((x) => x && x !== "..").join("/");
@@ -165,4 +167,58 @@ export async function toggleCancel(_: FormState, fd: FormData): Promise<FormStat
   await db.update(services).set({ cancelRequestedAt: cancel ? new Date() : null }).where(eq(services.id, service.id));
   revalidatePath(`/panel/hizmet/${service.id}`);
   return { ok: cancel ? "İptal talebin alındı. Hizmet dönem sonuna kadar çalışmaya devam eder." : "İptal geri alındı, hizmetin yenilenmeye devam edecek." };
+}
+
+/** Seçilebilir yazılım listesi (Admin > Ayarlar > Sunucu yazılımları). */
+export async function softwareEggs(): Promise<Record<string, [number, number]>> {
+  try {
+    const raw = JSON.parse((await getSetting("ptero.softwareEggs")) || "{}") as Record<string, string>;
+    const out: Record<string, [number, number]> = {};
+    for (const [name, v] of Object.entries(raw)) {
+      const [n, e] = String(v).split(":").map(Number);
+      if (n > 0 && e > 0) out[name.slice(0, 40)] = [n, e];
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** Başlangıç değişkenlerini (sürüm vb.) kaydeder. Sadece düzenlenebilir olanlar gönderilir. */
+export async function saveStartup(_: FormState, fd: FormData): Promise<FormState> {
+  const c = await pteroContext(str(fd, "serviceId"));
+  if (!c) return { error: "Sunucuya erişilemiyor." };
+  try {
+    const vars = await ptero.getStartup(c.cfg, c.identifier);
+    let changed = 0;
+    for (const v of vars.filter((x) => x.is_editable)) {
+      const key = "var_" + v.env_variable;
+      if (!fd.has(key)) continue;
+      const value = str(fd, key).slice(0, 200);
+      if (value === (v.server_value ?? "")) continue;
+      await ptero.setStartupVariable(c.cfg, c.identifier, v.env_variable, value);
+      changed++;
+    }
+    return { ok: changed ? "Ayarlar kaydedildi. Değişikliklerin uygulanması için sunucuyu yeniden başlat." : "Değişiklik yok." };
+  } catch (e) {
+    console.error("[startup]", e);
+    return { error: "Ayarlar kaydedilemedi. Değerlerin doğru biçimde olduğundan emin ol." };
+  }
+}
+
+/** Sunucu yazılımını değiştirir (ör. Paper -> Fabric) ve yeniden kurar. */
+export async function changeSoftware(_: FormState, fd: FormData): Promise<FormState> {
+  const c = await pteroContext(str(fd, "serviceId"));
+  if (!c || !c.service.externalId) return { error: "Sunucuya erişilemiyor." };
+  const eggs = await softwareEggs();
+  const pick = eggs[str(fd, "software")];
+  if (!pick) return { error: "Geçerli bir yazılım seç." };
+  try {
+    await ptero.changeEgg(c.cfg, Number(c.service.externalId), pick[0], pick[1]);
+    await audit(c.service.userId, "server.software", `${c.service.id} ${str(fd, "software")}`);
+    return { ok: "Yazılım değiştiriliyor. Kurulum birkaç dakika sürer, bittiğinde sunucuyu başlatabilirsin." };
+  } catch (e) {
+    console.error("[software]", e);
+    return { error: "Yazılım değiştirilemedi. Biraz sonra tekrar dene ya da destek talebi aç." };
+  }
 }

@@ -22,19 +22,19 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
     .where(st ? eq(services.status, st) : undefined)
     .orderBy(desc(services.createdAt))
     .limit(200);
-  const btn = "text-xs underline";
+  const btn = "btn-xs";
   return (
     <>
-      <PageTitle>Hizmetler</PageTitle>
-      <div className="mb-4 flex flex-wrap gap-3 text-sm">
-        <Link href="/admin/hizmetler" className="underline">Tümü</Link>
-        {STATUSES.map((s) => <Link key={s} href={`?status=${s}`} className="underline"><Badge status={s} /></Link>)}
+      <PageTitle description="Tüm sunucular, botlar ve web hosting hesapları. Duruma göre filtreleyebilirsin.">Hizmetler</PageTitle>
+      <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+        <Link href="/admin/hizmetler" className="btn-xs">Tümü</Link>
+        {STATUSES.map((s) => <Link key={s} href={`?status=${s}`} className="btn-xs !px-1.5"><Badge status={s} /></Link>)}
       </div>
       <Table head={["Hizmet", "Müşteri", "Node", "Durum", "Vade", "İşlemler"]}>
         {rows.map(({ s, p, email, node }) => (
           <tr key={s.id}>
             <Td>
-              <Link href={`/panel/hizmet/${s.id}`} className="underline">{p.name}</Link>
+              <Link href={`/panel/hizmet/${s.id}`} className="font-semibold text-link hover:underline">{p.name}</Link>
               <p className="text-xs text-muted">{s.domain ?? s.externalIdentifier ?? ""}</p>
             </Td>
             <Td className="text-xs">{email}</Td>

@@ -42,7 +42,7 @@ export default async function AbusePage() {
         <StatTile label="Disk sınırı" value={`${s["abuse.freeDiskLimitGb"]} GB`} icon="box" tone="diamond" hint={`Ücretsiz · tümü: ${Number(s["abuse.diskLimitGb"]) ? s["abuse.diskLimitGb"] + " GB" : "kapalı"}`} />
       </div>
       <p className="mt-4 text-sm text-muted">
-        Eşikleri <Link href="/admin/ayarlar" className="underline">Ayarlar → Kötüye kullanım izleme</Link> bölümünden değiştir. CPU ve disk 5 dakikada bir, dosya taraması saatte bir yapılır.
+        Eşikleri <Link href="/admin/ayarlar" className="font-semibold text-link hover:underline">Ayarlar → Kötüye kullanım izleme</Link> bölümünden değiştir. CPU ve disk 5 dakikada bir, dosya taraması saatte bir yapılır.
       </p>
       <div className="mt-6">
         <Card title="Tespitler" icon="alert">
@@ -54,7 +54,7 @@ export default async function AbusePage() {
                 <tr key={e.id} className={e.resolvedAt ? "opacity-50" : ""}>
                   <Td className="whitespace-nowrap text-xs">{fmtDate(e.createdAt)}</Td>
                   <Td>
-                    <Link href={`/panel/hizmet/${e.serviceId}`} className="underline">{product}</Link>
+                    <Link href={`/panel/hizmet/${e.serviceId}`} className="font-semibold text-link hover:underline">{product}</Link>
                     <p className="text-xs text-muted">{email}</p>
                   </Td>
                   <Td><span className="rounded-md bg-redstone/10 px-2 py-0.5 text-xs text-red-300 ring-1 ring-redstone/25">{KIND[e.kind]}</span></Td>
@@ -65,16 +65,16 @@ export default async function AbusePage() {
                       <span className="text-xs text-muted">Kapatıldı</span>
                     ) : (
                       <div className="flex flex-wrap gap-2">
-                        <ActionForm action={resolveAbuse} submit="Kapat" className="" buttonClass="text-xs underline">
+                        <ActionForm action={resolveAbuse} submit="Kapat" className="" buttonClass="btn-xs">
                           <input type="hidden" name="id" value={e.id} />
                         </ActionForm>
                         {status === "suspended" && (
-                          <ActionForm action={resolveAbuse} submit="Kapat ve aç" className="" buttonClass="text-xs text-accent underline" confirm="Hizmet askıdan çıkarılsın mı?">
+                          <ActionForm action={resolveAbuse} submit="Kapat ve aç" className="" buttonClass="btn-xs btn-xs-ok" confirm="Hizmet askıdan çıkarılsın mı?">
                             <input type="hidden" name="id" value={e.id} />
                             <input type="hidden" name="unsuspend" value="1" />
                           </ActionForm>
                         )}
-                        <ActionForm action={scanNow} submit="Yeniden tara" className="" buttonClass="text-xs underline">
+                        <ActionForm action={scanNow} submit="Yeniden tara" className="" buttonClass="btn-xs">
                           <input type="hidden" name="serviceId" value={e.serviceId} />
                         </ActionForm>
                       </div>

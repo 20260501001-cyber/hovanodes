@@ -11,7 +11,7 @@ export default async function ProvidersPage() {
   const nodeRows = await db.select().from(nodes);
   return (
     <div className="space-y-6">
-      <PageTitle>Bağlantılar ve node&apos;lar</PageTitle>
+      <PageTitle description="Pterodactyl ve Plesk bağlantıları ile sunucuların kurulacağı node'lar.">Bağlantılar ve node&apos;lar</PageTitle>
 
       {provs.map((p) => (
         <Card key={p.id} title={`${p.name} · ${p.type === "pterodactyl" ? "Pterodactyl" : "Plesk"}`}>

@@ -20,6 +20,7 @@ const GROUPS: [string, string][] = [
   ["market.", "Pazar yeri ve bakiye"],
   ["wallet.", "Pazar yeri ve bakiye"],
   ["afk.", "AFK servisi"],
+  ["ptero.", "Sunucu yazılımları (Pterodactyl)"],
   ["cloudflare.", "Cloudflare (subdomain)"],
   ["abuse.", "Kötüye kullanım izleme"],
 ];
@@ -31,7 +32,7 @@ export default async function SettingsPage() {
   const groups = [...new Set(GROUPS.map(([, g]) => g))];
   return (
     <>
-      <PageTitle>Ayarlar</PageTitle>
+      <PageTitle description="Ödeme, e-posta, şirket bilgileri, otomasyon ve tüm bağlantılar. Gizli anahtarlar şifreli saklanır.">Ayarlar</PageTitle>
       <ActionForm action={saveSettings} submit="Tümünü kaydet" className="space-y-6">
         {groups.map((g) => (
           <Card key={g} title={g}>

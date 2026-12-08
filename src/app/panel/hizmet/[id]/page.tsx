@@ -7,7 +7,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { ModInstaller, WakeButton } from "@/components/mod-installer";
 import { SubdomainInput } from "@/components/subdomain-input";
 import { BackupButtons, PowerButtons, ServerConsole, UploadButton } from "@/components/server-controls";
-import { Alert, Badge, btnDanger, btnGhost, Card, Field, fmtDate, Input, Textarea } from "@/components/ui";
+import { Alert, Badge, btnDanger, btnGhost, Card, Field, fmtDate, Input, Select, Textarea } from "@/components/ui";
 import { afkPublicUrl } from "@/lib/afk";
 import { subdomainDomain } from "@/lib/cloudflare";
 import { CYCLES, type Cycle } from "@/lib/currency";
@@ -17,7 +17,7 @@ import { decrypt } from "@/lib/crypto";
 import { ownedService } from "@/lib/ownership";
 import * as ptero from "@/lib/providers/pterodactyl";
 import { pteroContext } from "@/lib/server-panel";
-import { deleteFile, saveFile, saveListing, setSubdomain, toggleCancel } from "./actions";
+import { changeSoftware, deleteFile, saveFile, saveListing, saveStartup, setSubdomain, softwareEggs, toggleCancel } from "./actions";
 
 type Service = typeof services.$inferSelect;
 type Product = typeof products.$inferSelect;
@@ -242,6 +242,7 @@ export default async function ServicePage({
   let files: ptero.FileEntry[] = [];
   let backups: { uuid: string; name: string; done: boolean }[] = [];
   let content: string | null = null;
+  let startup: ptero.StartupVar[] = [];
   let error = "";
   if (c) {
     try {
@@ -252,6 +253,7 @@ export default async function ServicePage({
       files = (await ptero.listFiles(c.cfg, c.identifier, dir)).sort((a, b) => Number(a.is_file) - Number(b.is_file) || a.name.localeCompare(b.name));
       backups = (await ptero.listBackups(c.cfg, c.identifier)).map((b) => ({ uuid: b.uuid, name: b.name, done: !!b.completed_at }));
       if (file) content = await ptero.readFile(c.cfg, c.identifier, file);
+      startup = (await ptero.getStartup(c.cfg, c.identifier).catch(() => [])).filter((v) => v.is_editable);
     } catch (e) {
       error = "Sunucu bilgileri şu an alınamadı. Birkaç saniye sonra sayfayı yenile, sorun sürerse destek talebi aç.";
       console.error(e);
@@ -262,6 +264,7 @@ export default async function ServicePage({
   const parent = dir === "/" ? null : dir.split("/").slice(0, -1).join("/") || "/";
   const join = (name: string) => (dir === "/" ? "/" + name : dir + "/" + name);
   const crumbs = dir.split("/").filter(Boolean);
+  const eggs = isMc ? Object.keys(await softwareEggs()) : [];
 
   return (
     <div className="space-y-6">
@@ -296,6 +299,44 @@ export default async function ServicePage({
             <input type="hidden" name="serviceId" value={service.id} />
             <SubdomainInput domain={domain} defaultValue={service.subdomain ?? ""} />
           </ActionForm>
+        </Card>
+      )}
+
+      {(startup.length > 0 || eggs.length > 0) && (
+        <Card title="Yazılım ve sürüm" icon="gear" description="Sunucu yazılımını ve oyun sürümünü buradan değiştirirsin">
+          <div className="grid gap-6 lg:grid-cols-2">
+            {startup.length > 0 && (
+              <ActionForm action={saveStartup} submit="Ayarları kaydet" resetOnSuccess={false} className="space-y-4">
+                <input type="hidden" name="serviceId" value={service.id} />
+                {startup.map((v) => (
+                  <Field key={v.env_variable} label={v.name} hint={v.description || undefined}>
+                    <Input name={"var_" + v.env_variable} defaultValue={v.server_value ?? v.default_value ?? ""} maxLength={200} />
+                  </Field>
+                ))}
+              </ActionForm>
+            )}
+            {eggs.length > 0 && (
+              <ActionForm
+                action={changeSoftware}
+                submit="Yazılımı değiştir"
+                buttonClass={btnGhost}
+                resetOnSuccess={false}
+                className="space-y-4 rounded-2xl bg-panel p-5"
+                confirm="Sunucu durdurulup seçtiğin yazılımla yeniden kurulacak. Dünya ve eklenti klasörlerin silinmez ama önce yedek almanı öneririz. Devam edilsin mi?"
+              >
+                <input type="hidden" name="serviceId" value={service.id} />
+                <p className="text-[15px] font-semibold">Yazılımı değiştir</p>
+                <p className="text-sm leading-relaxed text-muted">
+                  Örneğin Paper&apos;dan Fabric&apos;e geçmek için. Sunucu yeniden kurulur; dünya dosyaların yerinde kalır, ancak bazı eklentiler yeni yazılımla çalışmayabilir.
+                </p>
+                <Select name="software" defaultValue={eggs[0]}>
+                  {eggs.map((e) => (
+                    <option key={e} value={e}>{e}</option>
+                  ))}
+                </Select>
+              </ActionForm>
+            )}
+          </div>
         </Card>
       )}
 

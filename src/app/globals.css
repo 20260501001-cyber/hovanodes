@@ -176,3 +176,14 @@ main a.underline:hover { color: var(--accent); }
   background-size: 7px 7px;
   mask-image: radial-gradient(ellipse 55% 45% at 100% 0%, black 10%, transparent 70%);
 }
+
+/* Tablo içi küçük işlem düğmesi */
+.btn-xs {
+  display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap;
+  border-radius: 9px; padding: .3rem .65rem; font-size: 12.5px; font-weight: 600; line-height: 1.2;
+  background: var(--surface-2); color: var(--foreground); border: 1px solid var(--border-2);
+  transition: border-color .15s, background .15s;
+}
+.btn-xs:hover { border-color: #3a3a41; background: #1d1d21; }
+.btn-xs-ok { color: var(--accent); }
+.btn-xs-bad { color: var(--redstone); }

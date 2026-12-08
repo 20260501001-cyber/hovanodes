@@ -14,7 +14,7 @@ export default async function AdminAfk() {
   const pub = s["afk.publicUrl"].replace(/\/$/, "");
   return (
     <div className="space-y-6">
-      <PageTitle>AFK sistemi</PageTitle>
+      <PageTitle description="AFK bot servisinin durumu, bağlantı ayarları ve gelişmiş yönetim.">AFK sistemi</PageTitle>
       <div className="grid gap-4 md:grid-cols-3">
         <Card title="Durum">
           <p className={stats ? "text-green-400" : "text-red-400"}>{stats ? "Bağlı" : "Servise ulaşılamıyor"}</p>
@@ -64,7 +64,7 @@ export default async function AdminAfk() {
           </Field>
         </ActionForm>
         <p className="mt-3 text-xs text-muted">
-          Tek hesap için Hova&apos;nın .env dosyasında <code>COOKIE_DOMAIN=.alanadin.com</code> olmalı. Ayrıntı: <Link href="/admin/ayarlar" className="underline">Ayarlar</Link>.
+          Tek hesap için Hova&apos;nın .env dosyasında <code>COOKIE_DOMAIN=.alanadin.com</code> olmalı. Ayrıntı: <Link href="/admin/ayarlar" className="font-semibold text-link hover:underline">Ayarlar</Link>.
         </p>
       </Card>
     </div>

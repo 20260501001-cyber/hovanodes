@@ -22,7 +22,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const j = (v: unknown) => JSON.stringify(v, null, 2);
   return (
     <div className="space-y-6">
-      <PageTitle>Ürünler</PageTitle>
+      <PageTitle description="Satıştaki paketler, fiyatları ve Polar ürün bağlantıları.">Ürünler</PageTitle>
       <Table head={["Ad", "Kısa ad", "Tür", "Aylık", "Görünür", ""]}>
         {rows.map((p) => (
           <tr key={p.id}>
@@ -31,7 +31,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             <Td>{CAT[p.category] ?? p.category}</Td>
             <Td>{p.pricesUsd.monthly ? formatUsd(p.pricesUsd.monthly) : "-"}</Td>
             <Td>{p.visible ? "Evet" : "Hayır"}</Td>
-            <Td><Link href={`?edit=${p.id}`} className="underline">Düzenle</Link></Td>
+            <Td><Link href={`?edit=${p.id}`} className="font-semibold text-link hover:underline">Düzenle</Link></Td>
           </tr>
         ))}
       </Table>

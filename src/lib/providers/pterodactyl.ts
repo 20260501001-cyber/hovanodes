@@ -227,3 +227,36 @@ export const pullFile = (cfg: PteroConfig, identifier: string, url: string, dire
     method: "POST",
     body: JSON.stringify({ url, directory, filename, use_header: false, foreground: false }),
   });
+
+/* ---------- Yazılım ve sürüm ---------- */
+
+export type StartupVar = {
+  name: string;
+  description: string;
+  env_variable: string;
+  default_value: string;
+  server_value: string | null;
+  is_editable: boolean;
+  rules: string;
+};
+
+/** Sunucunun başlangıç değişkenleri (sürüm, build numarası vb.). */
+export async function getStartup(cfg: PteroConfig, identifier: string) {
+  const r = await client<List<StartupVar>>(cfg, `/servers/${identifier}/startup`);
+  return r.data.map((d) => d.attributes);
+}
+
+export const setStartupVariable = (cfg: PteroConfig, identifier: string, key: string, value: string) =>
+  client(cfg, `/servers/${identifier}/startup/variable`, { method: "PUT", body: JSON.stringify({ key, value }) });
+
+/** Sunucunun yazılımını (egg) değiştirir ve yeniden kurulumu başlatır. Dosyalar silinmez, kurulum betiği yeni jar'ı indirir. */
+export async function changeEgg(cfg: PteroConfig, serverId: number, nestId: number, eggId: number) {
+  const egg = await app<Obj<Egg>>(cfg, `/nests/${nestId}/eggs/${eggId}?include=variables`);
+  const env: Record<string, string> = {};
+  for (const v of egg.attributes.relationships?.variables?.data ?? []) env[v.attributes.env_variable] = v.attributes.default_value ?? "";
+  await app(cfg, `/servers/${serverId}/startup`, {
+    method: "PATCH",
+    body: JSON.stringify({ startup: egg.attributes.startup, environment: env, egg: eggId, image: egg.attributes.docker_image, skip_scripts: false }),
+  });
+  await app(cfg, `/servers/${serverId}/reinstall`, { method: "POST" });
+}

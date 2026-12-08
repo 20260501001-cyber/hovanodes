@@ -17,11 +17,11 @@ export default async function AdminTickets() {
   rows.sort((a, b) => order.indexOf(a.t.status) - order.indexOf(b.t.status));
   return (
     <>
-      <PageTitle>Destek talepleri</PageTitle>
+      <PageTitle description="Müşterilerden gelen talepler. Yanıtladığında müşteriye e-posta gider.">Destek talepleri</PageTitle>
       <Table head={["Konu", "Müşteri", "Departman", "Öncelik", "Durum", "Güncelleme"]}>
         {rows.map(({ t, email }) => (
           <tr key={t.id}>
-            <Td><Link href={`/admin/destek/${t.id}`} className="underline">{t.subject}</Link></Td>
+            <Td><Link href={`/admin/destek/${t.id}`} className="font-semibold text-link hover:underline">{t.subject}</Link></Td>
             <Td className="text-xs">{email}</Td>
             <Td>{t.department}</Td>
             <Td>{t.priority}</Td>

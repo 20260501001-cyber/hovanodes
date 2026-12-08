@@ -11,7 +11,7 @@ export default async function RolesPage() {
   const perms = Object.entries(PERMISSIONS) as [Permission, string][];
   return (
     <div className="space-y-6">
-      <PageTitle>Roller</PageTitle>
+      <PageTitle description="Ekip üyelerinin hangi bölümlere erişebileceğini belirler.">Roller</PageTitle>
       {rows.map((r) => (
         <Card key={r.id} title={r.name}>
           {r.permissions.includes("*") ? (

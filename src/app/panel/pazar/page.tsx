@@ -28,7 +28,7 @@ export default async function MySales({ searchParams }: { searchParams: Promise<
   ]);
   return (
     <div className="space-y-6">
-      <PageTitle actions={<Link href="/panel/bakiye" className="btn-mc-ghost">Bakiye ve para çekme</Link>}>Pazar yeri</PageTitle>
+      <PageTitle description="Hazırladığın haritaları, eklenti ayarlarını ve skriptleri sat. Onaydan sonra pazarda yayınlanır." actions={<Link href="/panel/bakiye" className="btn-mc-ghost">Bakiye ve para çekme</Link>}>Pazar yeri</PageTitle>
       {ok && <p className="rounded-lg border border-green-800 p-3 text-sm text-green-400">{ok}</p>}
       {hata && <p className="rounded-lg border border-red-900 p-3 text-sm text-red-400">{hata}</p>}
       <Card title="Yeni ürün sat">
@@ -58,11 +58,11 @@ export default async function MySales({ searchParams }: { searchParams: Promise<
           <Table head={["Ürün", "Fiyat", "Satış", "Durum", "Dosya"]}>
             {mine.map((i) => (
               <tr key={i.id}>
-                <Td>{i.status === "approved" ? <Link href={`/pazar/${i.slug}`} className="underline">{i.title}</Link> : i.title}</Td>
+                <Td>{i.status === "approved" ? <Link href={`/pazar/${i.slug}`} className="font-semibold text-link hover:underline">{i.title}</Link> : i.title}</Td>
                 <Td><Money usd={Number(i.priceUsd)} /></Td>
                 <Td>{i.sales}</Td>
                 <Td>{LABEL[i.status]}{i.rejectReason && <span className="block text-xs text-muted">{i.rejectReason}</span>}</Td>
-                <Td><a href={`/api/market/${i.id}/download`} className="underline">{fmtSize(i.fileSize)}</a></Td>
+                <Td><a href={`/api/market/${i.id}/download`} className="font-semibold text-link hover:underline">{fmtSize(i.fileSize)}</a></Td>
               </tr>
             ))}
           </Table>
@@ -70,14 +70,14 @@ export default async function MySales({ searchParams }: { searchParams: Promise<
       </Card>
       <Card title="Satın aldıklarım">
         {bought.length === 0 ? (
-          <Empty>Henüz bir şey almadın. <Link href="/pazar" className="underline">Pazar yerine göz at</Link>.</Empty>
+          <Empty>Henüz bir şey almadın. <Link href="/pazar" className="font-semibold text-link hover:underline">Pazar yerine göz at</Link>.</Empty>
         ) : (
           <Table head={["Ürün", "Tarih", ""]}>
             {bought.map(({ item, at }) => (
               <tr key={item.id}>
                 <Td>{item.title}</Td>
                 <Td>{fmtDate(at)}</Td>
-                <Td><a href={`/api/market/${item.id}/download`} className="underline">İndir</a></Td>
+                <Td><a href={`/api/market/${item.id}/download`} className="btn-xs">İndir</a></Td>
               </tr>
             ))}
           </Table>

@@ -16,7 +16,7 @@ export default async function AdminInvoices() {
     .limit(200);
   return (
     <>
-      <PageTitle>Faturalar</PageTitle>
+      <PageTitle description="Tüm siparişler ve yenilemeler. Ödemeler Polar webhook'u ile otomatik işaretlenir.">Faturalar</PageTitle>
       <Table head={["Fatura", "Müşteri", "Tutar", "Durum", "Tarih", "Polar sipariş", ""]}>
         {rows.map(({ i, email }) => (
           <tr key={i.id}>
@@ -29,8 +29,8 @@ export default async function AdminInvoices() {
             <Td className="space-x-3 text-xs">
               {i.status === "unpaid" && (
                 <>
-                  <form action={markInvoicePaid.bind(null, i.id)} className="inline"><button className="underline">Ödendi işaretle</button></form>
-                  <form action={cancelInvoice.bind(null, i.id)} className="inline"><button className="underline">İptal</button></form>
+                  <form action={markInvoicePaid.bind(null, i.id)} className="inline"><button className="btn-xs btn-xs-ok">Ödendi işaretle</button></form>
+                  <form action={cancelInvoice.bind(null, i.id)} className="inline"><button className="btn-xs btn-xs-bad">İptal</button></form>
                 </>
               )}
             </Td>

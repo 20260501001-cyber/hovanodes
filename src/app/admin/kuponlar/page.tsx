@@ -11,7 +11,7 @@ export default async function CouponsPage() {
   const rows = await db.select().from(coupons).orderBy(desc(coupons.createdAt));
   return (
     <div className="space-y-6">
-      <PageTitle>Kuponlar</PageTitle>
+      <PageTitle description="Yüzde veya sabit tutarlı indirim kodları. Polar tarafında aynı indirimi oluşturmayı unutma.">Kuponlar</PageTitle>
       <Table head={["Kod", "İndirim", "Kullanım", "Bitiş", "Polar indirim ID", ""]}>
         {rows.map((c) => (
           <tr key={c.id}>

@@ -11,11 +11,11 @@ export default async function AnnouncementsPage() {
   const rows = await db.select().from(announcements).orderBy(desc(announcements.createdAt));
   return (
     <div className="space-y-6">
-      <PageTitle>Duyurular</PageTitle>
+      <PageTitle description="Müşteri panelinin üstünde ve bildirimlerde görünen kısa duyurular.">Duyurular</PageTitle>
       {rows.map((a) => (
         <Card key={a.id} title={a.title} actions={
           <form action={toggleAnnouncement.bind(null, a.id)}>
-            <button className="text-xs underline">{a.published ? "Yayından kaldır" : "Yayınla"}</button>
+            <button className="btn-xs">{a.published ? "Yayından kaldır" : "Yayınla"}</button>
           </form>
         }>
           <p className="whitespace-pre-wrap text-sm text-muted">{a.body}</p>
