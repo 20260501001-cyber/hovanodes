@@ -94,18 +94,72 @@ export type Egg = {
   relationships?: { variables?: { data: Obj<EggVar>[] } };
 };
 
-export async function listNests(cfg: PteroConfig) {
-  const r = await app<List<{ id: number; name: string; description: string | null }>>(cfg, "/nests?per_page=100");
-  return r.data.map((d) => d.attributes);
+/* ---------- Sürüm algılama (1.x nest'li, 2.x tag'li) ----------
+ * Pterodactyl 2.0'da /api/application/nests uç noktaları kaldırıldı (404 döner).
+ * Yerine: /tags, /eggs?filter[tag]=..., /eggs/{id}. Egg ID'leri yükseltmede değişmez.
+ * Sunucu oluşturma, askıya alma ve Client API yolları iki sürümde aynıdır.
+ */
+const versionCache = new Map<string, { v: 1 | 2; at: number }>();
+
+export async function apiVersion(cfg: PteroConfig): Promise<1 | 2> {
+  const hit = versionCache.get(cfg.baseUrl);
+  if (hit && Date.now() - hit.at < 10 * 60_000) return hit.v;
+  let v: 1 | 2;
+  try {
+    await app(cfg, "/nests?per_page=1");
+    v = 1;
+  } catch (e) {
+    if (e instanceof PteroError && e.status === 404) v = 2;
+    else throw e;
+  }
+  versionCache.set(cfg.baseUrl, { v, at: Date.now() });
+  return v;
 }
 
-export async function listEggs(cfg: PteroConfig, nestId: number) {
-  const r = await app<List<Egg>>(cfg, `/nests/${nestId}/eggs?per_page=100`);
-  return r.data.map((d) => d.attributes);
+/** Egg grubu: 1.x'te nest, 2.x'te tag. */
+export type EggGroup = { id: number; name: string; eggs: Egg[] };
+
+type Tag = { id: number; name: string; slug?: string; legacy_nest_id?: number | null };
+type EggV2 = Egg & { relationships?: Egg["relationships"] & { tags?: { data: Obj<Tag>[] } } };
+
+async function allPages<T>(cfg: PteroConfig, path: string): Promise<T[]> {
+  const out: T[] = [];
+  const sep = path.includes("?") ? "&" : "?";
+  for (let page = 1; page <= 20; page++) {
+    const r = await app<List<T>>(cfg, `${path}${sep}per_page=100&page=${page}`);
+    out.push(...r.data.map((d) => d.attributes));
+    if (!r.meta?.pagination || page >= r.meta.pagination.total_pages) break;
+  }
+  return out;
+}
+
+/** Paneldeki tüm egg'ler, gruplanmış. Sürüme göre doğru uç noktayı kullanır. */
+export async function listEggGroups(cfg: PteroConfig): Promise<EggGroup[]> {
+  if ((await apiVersion(cfg)) === 1) {
+    const nests = await allPages<{ id: number; name: string }>(cfg, "/nests");
+    return Promise.all(nests.map(async (n) => ({ id: n.id, name: n.name, eggs: await allPages<Egg>(cfg, `/nests/${n.id}/eggs`) })));
+  }
+  // 2.x: tüm egg'leri tag'leriyle birlikte çek, ilk tag'e göre grupla (tag okuma izni olmasa da çalışır)
+  const eggs = await allPages<EggV2>(cfg, "/eggs?include=tags").catch(() => allPages<EggV2>(cfg, "/eggs"));
+  const groups = new Map<number, EggGroup>();
+  for (const e of eggs) {
+    const tag = e.relationships?.tags?.data?.[0]?.attributes;
+    const gid = tag ? (tag.legacy_nest_id ?? tag.id) : 0;
+    if (!groups.has(gid)) groups.set(gid, { id: gid, name: tag?.name ?? "Etiketsiz", eggs: [] });
+    groups.get(gid)!.eggs.push({ ...e, nest: gid });
+  }
+  return [...groups.values()].sort((a, b) => a.id - b.id);
+}
+
+/** Tek egg + değişkenleri. 2.x'te nestId kullanılmaz. */
+async function fetchEgg(cfg: PteroConfig, nestId: number, eggId: number) {
+  return (await apiVersion(cfg)) === 1 && nestId > 0
+    ? app<Obj<Egg>>(cfg, `/nests/${nestId}/eggs/${eggId}?include=variables`)
+    : app<Obj<Egg>>(cfg, `/eggs/${eggId}?include=variables`);
 }
 
 export async function getEgg(cfg: PteroConfig, nestId: number, eggId: number) {
-  const r = await app<Obj<Egg>>(cfg, `/nests/${nestId}/eggs/${eggId}?include=variables`);
+  const r = await fetchEgg(cfg, nestId, eggId);
   return { ...r.attributes, variables: (r.attributes.relationships?.variables?.data ?? []).map((v) => v.attributes) };
 }
 
@@ -135,7 +189,7 @@ export async function createServer(
   cfg: PteroConfig,
   p: { name: string; userId: number; nodeId: number; specs: PteroSpecs; externalId: string },
 ) {
-  const egg = await app<Obj<Egg>>(cfg, `/nests/${p.specs.nestId}/eggs/${p.specs.eggId}?include=variables`);
+  const egg = await fetchEgg(cfg, p.specs.nestId, p.specs.eggId);
   const env = eggEnvironment(egg, p.specs.environment);
   const allocation = await freeAllocation(cfg, p.nodeId);
   const server = await app<Obj<{ id: number; identifier: string; uuid: string }>>(cfg, "/servers", {
@@ -287,7 +341,7 @@ export async function changeEgg(
   serverId: number,
   sw: { nestId: number; eggId: number; dockerImage?: string | null; startup?: string | null; environment?: Record<string, string> },
 ) {
-  const egg = await app<Obj<Egg>>(cfg, `/nests/${sw.nestId}/eggs/${sw.eggId}?include=variables`);
+  const egg = await fetchEgg(cfg, sw.nestId, sw.eggId);
   await app(cfg, `/servers/${serverId}/startup`, {
     method: "PATCH",
     body: JSON.stringify({

@@ -13,7 +13,6 @@ import { deleteSoftware, importEgg, saveSoftware } from "./actions";
 
 export const metadata = { title: "Sunucu yazılımları" };
 
-type Nest = { id: number; name: string; eggs: ptero.Egg[] };
 
 export default async function SoftwarePage({ searchParams }: { searchParams: Promise<{ edit?: string; yeni?: string }> }) {
   await requirePermission("products.manage");
@@ -24,19 +23,20 @@ export default async function SoftwarePage({ searchParams }: { searchParams: Pro
 
   // Pterodactyl'deki nest ve egg'ler (bağlantı varsa)
   const cfg = await firstPtero();
-  let nests: Nest[] = [];
+  let nests: ptero.EggGroup[] = [];
+  let version: 1 | 2 | null = null;
   let pteroError: string | null = null;
   let eggInfo: Awaited<ReturnType<typeof ptero.getEgg>> | null = null;
   if (cfg) {
     try {
-      const list = await ptero.listNests(cfg);
-      nests = await Promise.all(list.map(async (n) => ({ id: n.id, name: n.name, eggs: await ptero.listEggs(cfg, n.id) })));
+      version = await ptero.apiVersion(cfg);
+      nests = await ptero.listEggGroups(cfg);
       if (current) eggInfo = await ptero.getEgg(cfg, current.nestId, current.eggId).catch(() => null);
     } catch (e) {
       pteroError = e instanceof Error ? e.message.slice(0, 200) : "Bağlantı hatası";
     }
   }
-  const added = new Set(rows.map((r) => `${r.nestId}:${r.eggId}`));
+  const added = new Set(rows.map((r) => r.eggId));
 
   return (
     <div className="space-y-6">
@@ -77,7 +77,9 @@ export default async function SoftwarePage({ searchParams }: { searchParams: Pro
                 <Input name="description" defaultValue={current?.description ?? ""} placeholder="Eklenti desteği, yüksek performans" maxLength={160} />
               </Field>
               <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Nest ID"><Input name="nestId" type="number" min="1" defaultValue={current?.nestId} placeholder="1" required /></Field>
+                <Field label="Nest ID" hint={version === 2 ? "Pterodactyl 2.x'te gerekmez" : "Pterodactyl 1.x için gerekli"}>
+                  <Input name="nestId" type="number" min="0" defaultValue={current?.nestId || ""} placeholder={version === 2 ? "boş" : "1"} required={version === 1} />
+                </Field>
                 <Field label="Egg ID"><Input name="eggId" type="number" min="1" defaultValue={current?.eggId} placeholder="3" required /></Field>
                 <Field label="Sıra"><Input name="sortOrder" type="number" defaultValue={current?.sortOrder ?? rows.length} /></Field>
               </div>
@@ -115,7 +117,7 @@ export default async function SoftwarePage({ searchParams }: { searchParams: Pro
               ) : !current ? (
                 <p className="text-muted">Kaydettikten sonra bu egg&apos;in değişkenleri ve image seçenekleri burada listelenir. Kaydederken egg&apos;in varlığı kontrol edilir.</p>
               ) : !eggInfo ? (
-                <p className="text-redstone">Nest {current.nestId} / egg {current.eggId} Pterodactyl&apos;de bulunamadı.</p>
+                <p className="text-redstone">Egg {current.eggId} Pterodactyl&apos;de bulunamadı.</p>
               ) : (
                 <>
                   <p className="text-muted">{eggInfo.name}</p>
@@ -160,7 +162,7 @@ export default async function SoftwarePage({ searchParams }: { searchParams: Pro
                   </p>
                 </div>
                 <span className="hidden font-mono text-[13px] text-muted sm:block">
-                  nest {r.nestId} · egg {r.eggId}
+                  {r.nestId ? `nest ${r.nestId} · ` : ""}egg {r.eggId}
                 </span>
                 <Link href={`?edit=${r.id}`} className="btn-xs">Düzenle</Link>
                 <ActionForm
@@ -178,7 +180,11 @@ export default async function SoftwarePage({ searchParams }: { searchParams: Pro
         )}
       </section>
 
-      <Card title="Pterodactyl'den ekle" icon="plug" description="Panelindeki egg'ler. Eklemek istediğine tıkla; nest ve egg ID otomatik gelir.">
+      <Card
+        title="Pterodactyl'den ekle"
+        icon="plug"
+        description={`Panelindeki egg'ler${version ? ` (Pterodactyl ${version === 2 ? "2.x, etiketlere göre" : "1.x, nest'lere göre"})` : ""}. Eklemek istediğine tıkla; ID'ler otomatik gelir.`}
+      >
         {!cfg ? (
           <p className="text-[15px] text-muted">
             Önce <Link href="/admin/saglayicilar" className="text-link hover:underline">Bağlantılar</Link> sayfasından Pterodactyl panelini ekle.
@@ -190,7 +196,7 @@ export default async function SoftwarePage({ searchParams }: { searchParams: Pro
             {nests.map((n) => (
               <div key={n.id}>
                 <p className="mb-2 text-sm font-semibold">
-                  {n.name} <span className="font-normal text-faint">· nest {n.id}</span>
+                  {n.name} {version === 1 && <span className="font-normal text-faint">· nest {n.id}</span>}
                 </p>
                 <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                   {n.eggs.map((e) => (
@@ -199,7 +205,7 @@ export default async function SoftwarePage({ searchParams }: { searchParams: Pro
                         <span className="block truncate text-[15px] font-medium">{e.name}</span>
                         <span className="text-xs text-faint">egg {e.id}</span>
                       </span>
-                      {added.has(`${n.id}:${e.id}`) ? (
+                      {added.has(e.id) ? (
                         <span className="text-xs text-accent">Ekli</span>
                       ) : (
                         <ActionForm action={importEgg} submit="Ekle" buttonClass="btn-xs btn-xs-ok" className="flex items-center gap-2">
@@ -217,8 +223,7 @@ export default async function SoftwarePage({ searchParams }: { searchParams: Pro
           </div>
         )}
         <p className="mt-5 text-sm text-muted">
-          Pterodactyl&apos;in varsayılan kurulumunda Minecraft nest&apos;i genelde 1&apos;dir (BungeeCord, Forge, Paper, Sponge, Vanilla). Spigot, Purpur, Fabric ya da Bedrock için egg&apos;i panele
-          içe aktardıktan sonra burada görünür.
+          Spigot, Purpur, Fabric ya da Bedrock listede yoksa önce egg&apos;i Pterodactyl paneline içe aktar, sonra bu sayfayı yenile.
         </p>
       </Card>
     </div>

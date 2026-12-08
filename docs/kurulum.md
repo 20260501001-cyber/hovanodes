@@ -114,7 +114,8 @@ Sonra `systemctl restart wings`.
 
 **Sunucu yazılımları** sayfasında:
 - "Pterodactyl'den ekle" bölümü paneldeki tüm nest ve egg'leri listeler; Paper, Spigot, Vanilla, Fabric, Forge, Bedrock vb. hangisini satacaksan "Ekle"ye bas. Nest ve egg ID'si otomatik gelir.
-- İstersen "Elle ekle" ile nest ID / egg ID girersin. Docker image, başlangıç komutu ve değişkenler (`MINECRAFT_VERSION=latest` gibi) boş bırakılırsa egg varsayılanı kullanılır. Kaydederken egg'in panelde var olduğu ve değişkenlerin egg'e ait olduğu kontrol edilir.
+- Pterodactyl 1.x ve 2.x otomatik algılanır. 2.x'te nest yerine etiketler (tags) kullanılır; listede egg'ler etiketlere göre gruplanır ve Nest ID gerekmez. Application API anahtarına egg (ve varsa tag) okuma izni ver.
+- İstersen "Elle ekle" ile egg ID (1.x'te nest ID de) girersin. Docker image, başlangıç komutu ve değişkenler (`MINECRAFT_VERSION=latest` gibi) boş bırakılırsa egg varsayılanı kullanılır. Kaydederken egg'in panelde var olduğu ve değişkenlerin egg'e ait olduğu kontrol edilir.
 - Müşteri sipariş, ücretsiz sunucu ve deneme ekranlarında bu listeden seçim yapar, sunucu o egg ile kurulur. Sonradan hizmet sayfasından yazılımını değiştirebilir.
 
 **Ürünler** sayfasında her paket için:

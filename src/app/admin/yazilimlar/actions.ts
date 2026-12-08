@@ -26,7 +26,7 @@ export async function saveSoftware(_: FormState, fd: FormData): Promise<FormStat
   const nestId = num(fd, "nestId");
   const eggId = num(fd, "eggId");
   if (!name) return { error: "Yazılım adı gerekli." };
-  if (!nestId || !eggId || nestId < 1 || eggId < 1) return { error: "Nest ID ve Egg ID pozitif sayı olmalı." };
+  if (!eggId || eggId < 1) return { error: "Egg ID pozitif bir sayı olmalı." };
   const family = str(fd, "family");
   const values = {
     name,
@@ -34,7 +34,7 @@ export async function saveSoftware(_: FormState, fd: FormData): Promise<FormStat
     category: (str(fd, "category") === "discord_bot" ? "discord_bot" : "minecraft") as "minecraft" | "discord_bot",
     family: family in FAMILIES ? family : "other",
     description: str(fd, "description").slice(0, 160) || null,
-    nestId,
+    nestId: nestId && nestId > 0 ? nestId : 0,
     eggId,
     dockerImage: str(fd, "dockerImage") || null,
     startup: str(fd, "startup") || null,
@@ -46,12 +46,13 @@ export async function saveSoftware(_: FormState, fd: FormData): Promise<FormStat
   const cfg = await firstPtero();
   if (cfg) {
     try {
-      const egg = await ptero.getEgg(cfg, nestId, eggId);
+      if ((await ptero.apiVersion(cfg)) === 1 && !values.nestId) return { error: "Pterodactyl 1.x kullanıyorsun; Nest ID de gerekli." };
+      const egg = await ptero.getEgg(cfg, values.nestId, eggId);
       const known = new Set(egg.variables.map((v) => v.env_variable));
       const unknown = Object.keys(values.environment).filter((k) => !known.has(k));
       if (unknown.length) return { error: `Bu egg'de olmayan değişken: ${unknown.join(", ")}. Egg değişkenleri: ${[...known].join(", ") || "yok"}` };
     } catch (e) {
-      if (e instanceof ptero.PteroError && e.status === 404) return { error: `Pterodactyl'de nest ${nestId} içinde egg ${eggId} bulunamadı.` };
+      if (e instanceof ptero.PteroError && e.status === 404) return { error: `Pterodactyl'de egg ${eggId} bulunamadı${values.nestId ? ` (nest ${values.nestId})` : ""}.` };
     }
   }
   try {
@@ -88,7 +89,7 @@ export async function importEgg(_: FormState, fd: FormData): Promise<FormState> 
   const [exists] = await db
     .select({ id: serverSoftware.id })
     .from(serverSoftware)
-    .where(and(eq(serverSoftware.nestId, nestId), eq(serverSoftware.eggId, eggId)));
+    .where(eq(serverSoftware.eggId, eggId));
   if (exists) return { error: "Bu egg zaten listede." };
   let slug = slugify(name);
   const [taken] = await db.select({ id: serverSoftware.id }).from(serverSoftware).where(eq(serverSoftware.slug, slug));
