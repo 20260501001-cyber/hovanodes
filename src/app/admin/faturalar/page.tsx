@@ -3,7 +3,7 @@ import { Badge, PageTitle, Table, Td, fmtDate } from "@/components/ui";
 import { db } from "@/db";
 import { invoices, users } from "@/db/schema";
 import { requirePermission } from "@/lib/auth";
-import { formatUsd } from "@/lib/currency";
+import { Money } from "@/components/currency";
 import { cancelInvoice, markInvoicePaid } from "../actions";
 
 export default async function AdminInvoices() {
@@ -22,7 +22,7 @@ export default async function AdminInvoices() {
           <tr key={i.id}>
             <Td className="font-mono text-xs">{i.number}</Td>
             <Td className="text-xs">{email}</Td>
-            <Td>{formatUsd(i.amountUsd)}</Td>
+            <Td><Money usd={Number(i.amountUsd)} /></Td>
             <Td><Badge status={i.status} /></Td>
             <Td className="text-xs">{fmtDate(i.paidAt ?? i.createdAt)}</Td>
             <Td className="font-mono text-xs">{i.polarOrderId ?? "-"}</Td>

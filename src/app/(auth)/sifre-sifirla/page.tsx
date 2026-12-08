@@ -14,7 +14,7 @@ export default async function ResetPage({ searchParams }: { searchParams: Promis
       <AuthHeading title="Yeni şifreni belirle" icon="lock">
         Şifren değiştiğinde diğer cihazlardaki oturumların açık kalır. Şüpheli bir durum varsa giriş yaptıktan sonra Hesap sayfasından iki adımlı doğrulamayı aç.
       </AuthHeading>
-      <ActionForm action={resetPassword} submit="Şifremi güncelle" buttonClass="btn-mc w-full !py-3 !text-[15px]" className="space-y-5">
+      <ActionForm action={resetPassword} submit="Şifremi güncelle" buttonClass="btn-mc w-full !h-10 !text-[14px]" className="space-y-5">
         <input type="hidden" name="token" value={token} />
         <Field label="Yeni şifre" hint="En az 8 karakter.">
           <PasswordInput name="password" required minLength={8} autoComplete="new-password" />

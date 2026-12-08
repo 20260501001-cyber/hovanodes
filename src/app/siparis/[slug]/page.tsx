@@ -41,8 +41,8 @@ export default async function OrderPage({ params }: { params: Promise<{ slug: st
         <Link href="/#paketler" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
           <Icon name="arrow" className="h-4 w-4 rotate-180" /> Tüm paketler
         </Link>
-        <h1 className="mt-4 text-[34px] font-bold leading-tight tracking-tight sm:text-[42px]">{product.name}</h1>
-        <p className="mb-8 mt-2 text-[17px] text-muted">Dönemi seç ve devam et. Hesabın yoksa bir sonraki adımda birkaç saniyede açabilirsin.</p>
+        <h1 className="mt-4 text-[28px] font-bold leading-tight tracking-tight sm:text-[40px]">{product.name}</h1>
+        <p className="mb-8 mt-2 text-[16px] text-muted">Dönemi seç ve devam et. Hesabın yoksa bir sonraki adımda birkaç saniyede açabilirsin.</p>
         <OrderForm product={product} rate={rate} domain={domain} loggedIn={false} />
       </main>
       <SiteFooter />

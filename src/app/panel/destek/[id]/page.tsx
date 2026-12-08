@@ -30,8 +30,8 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
         </Link>
         <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-[28px] font-bold leading-tight tracking-tight sm:text-[34px]">{ticket.subject}</h1>
-            <p className="mt-1.5 text-[15px] text-muted">
+            <h1 className="text-[28px] font-semibold leading-tight tracking-tight">{ticket.subject}</h1>
+            <p className="mt-1.5 text-[14px] text-muted">
               Talep açıldı: {fmtDate(ticket.createdAt)} · {messages.length} mesaj
             </p>
           </div>
@@ -47,13 +47,13 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
           </ActionForm>
           <form action={closeTicket.bind(null, ticket.id)} className="mt-5 flex items-center justify-between gap-4 border-t border-border pt-5">
             <p className="text-sm text-muted">Sorunun çözüldüyse talebi kapatabilirsin.</p>
-            <button className="btn-mc-ghost !py-2 text-sm">Talebi kapat</button>
+            <button className="btn-mc-ghost !h-8 text-sm">Talebi kapat</button>
           </form>
         </Card>
       )}
       {ticket.status === "closed" && (
         <p className="text-center text-sm text-muted">
-          Bu talep kapatıldı. Yeni bir sorun için <Link href="/panel/destek/yeni" className="text-link hover:underline">yeni talep aç</Link>.
+          Bu talep kapatıldı. Yeni bir sorun için <Link href="/panel/destek/yeni" className="text-accent hover:underline">yeni talep aç</Link>.
         </p>
       )}
     </div>

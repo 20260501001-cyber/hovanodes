@@ -20,10 +20,10 @@ export default async function AdminAfk() {
           <p className={stats ? "text-green-400" : "text-red-400"}>{stats ? "Bağlı" : "Servise ulaşılamıyor"}</p>
         </Card>
         <Card title="Çalışan / çevrimiçi bot">
-          <p className="text-2xl font-bold">{stats ? `${stats.running} / ${stats.online}` : "-"}</p>
+          <p className="text-[16px] font-semibold">{stats ? `${stats.running} / ${stats.online}` : "-"}</p>
         </Card>
         <Card title="AFK kullanıcıları">
-          <p className="text-2xl font-bold">{stats?.users ?? "-"}</p>
+          <p className="text-[16px] font-semibold">{stats?.users ?? "-"}</p>
         </Card>
       </div>
       {stats && stats.plans.length > 0 && (
@@ -64,7 +64,7 @@ export default async function AdminAfk() {
           </Field>
         </ActionForm>
         <p className="mt-3 text-xs text-muted">
-          Tek hesap için Hova&apos;nın .env dosyasında <code>COOKIE_DOMAIN=.alanadin.com</code> olmalı. Ayrıntı: <Link href="/admin/ayarlar" className="font-semibold text-link hover:underline">Ayarlar</Link>.
+          Tek hesap için Hova&apos;nın .env dosyasında <code>COOKIE_DOMAIN=.alanadin.com</code> olmalı. Ayrıntı: <Link href="/admin/ayarlar" className="font-semibold text-accent hover:underline">Ayarlar</Link>.
         </p>
       </Card>
     </div>

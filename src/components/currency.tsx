@@ -36,12 +36,12 @@ export function CurrencyProvider({ rate, children }: { rate: number; children: R
 export function CurrencySwitch() {
   const { currency, setCurrency } = useContext(Ctx);
   return (
-    <div className="flex items-center gap-1 rounded-xl border border-border bg-background/50 p-1 text-[13px] font-semibold" role="group" aria-label="Para birimi">
+    <div className="flex h-8 items-center gap-0.5 rounded-lg border border-border bg-surface p-0.5 text-[12px] font-semibold" role="group" aria-label="Para birimi">
       {(["TRY", "USD"] as const).map((c) => (
         <button
           key={c}
           onClick={() => setCurrency(c)}
-          className={"rounded-lg px-2.5 py-1.5 transition " + (currency === c ? "bg-foreground text-background" : "text-muted hover:text-foreground")}
+          className={"h-full rounded-md px-2 transition " + (currency === c ? "bg-surface-2 text-foreground" : "text-faint hover:text-foreground")}
           aria-pressed={currency === c}
         >
           {c === "TRY" ? "₺ TL" : "$ USD"}

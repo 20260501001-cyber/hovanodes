@@ -11,15 +11,15 @@ const COLS: [string, [string, string][]][] = [
 export async function SiteFooter() {
   const company = await getCompany();
   return (
-    <footer className="px-3 pb-3 sm:px-4 sm:pb-4">
-      <div className="shell-panel mx-auto max-w-7xl px-6 py-12 sm:px-10">
+    <footer className="mt-8 border-t border-border">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <div className="grid gap-10 md:grid-cols-[1.4fr_repeat(3,1fr)]">
           <div>
             <Link href="/" className="flex items-center gap-2.5">
-              <Image src="/logo.png" alt="" width={36} height={36} className="rounded-[10px]" />
-              <span className="text-[19px] font-extrabold tracking-tight">HovaNodes</span>
+              <Image src="/logo.png" alt="" width={28} height={28} className="rounded-md" />
+              <span className="text-[16px] font-bold tracking-tight">HovaNodes</span>
             </Link>
-            <p className="mt-4 max-w-xs text-[15px] leading-relaxed text-muted">
+            <p className="mt-4 max-w-xs text-[14px] leading-relaxed text-muted">
               Minecraft sunucuları, Discord botları, web siteleri ve AFK botlar için tek hesap, tek panel.
             </p>
           </div>
@@ -29,7 +29,7 @@ export async function SiteFooter() {
               <ul className="mt-4 space-y-2.5">
                 {items.map(([href, label]) => (
                   <li key={label}>
-                    <Link href={href} className="text-[15px] text-muted transition hover:text-foreground">
+                    <Link href={href} className="text-[14px] text-muted transition hover:text-foreground">
                       {label}
                     </Link>
                   </li>

@@ -11,14 +11,6 @@ import { invoices, products, services } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import type { Cycle } from "@/lib/currency";
 
-function greeting() {
-  const h = Number(new Date().toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Europe/Istanbul" }));
-  if (h >= 5 && h < 12) return "Günaydın";
-  if (h >= 12 && h < 18) return "İyi günler";
-  if (h >= 18 && h < 23) return "İyi akşamlar";
-  return "İyi geceler";
-}
-
 const day = (d: Date) => d.toLocaleDateString("tr-TR", { day: "numeric", month: "long", timeZone: "Europe/Istanbul" });
 
 export default async function PanelHome() {
@@ -69,22 +61,23 @@ export default async function PanelHome() {
 
   return (
     <>
-      <h1 className="flex flex-wrap items-center gap-3 text-[34px] font-bold leading-tight tracking-tight sm:text-[46px]">
-        {greeting()}
-        {first ? `, ${first}` : ""}
-      </h1>
-      <p className="mt-2 text-lg text-muted">Hizmetlerin ve faturaların tek bakışta.</p>
-
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[28px] font-semibold leading-tight tracking-tight">Kontrol paneli</h1>
+          <p className="mt-1.5 text-[14px] text-muted">{first ? `Hoş geldin ${first}. ` : ""}Hizmetlerin ve faturaların burada.</p>
+        </div>
+        <Link href="/panel/market" className="btn-mc">Yeni hizmet</Link>
+      </div>
       {!user.emailVerifiedAt && (
-        <div className="mt-6">
+        <div className="mb-6">
           <Alert>
             <p>E-posta adresin henüz onaylanmadı. Ücretsiz sunucu almak ve pazar yerinde satış yapmak için onay gerekiyor.</p>
-            <ActionForm action={resendVerify} submit="Onay e-postasını tekrar gönder" className="mt-3" buttonClass={btnGhost + " !py-2 text-sm"} />
+            <ActionForm action={resendVerify} submit="Onay e-postasını tekrar gönder" className="mt-3" buttonClass={btnGhost + " !h-8 text-sm"} />
           </Alert>
         </div>
       )}
 
-      <div className="mt-8 grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3">
         <StatTile
           highlight
           label="Aktif hizmetler"
@@ -109,10 +102,10 @@ export default async function PanelHome() {
       </div>
 
       <div className="mt-6 grid gap-4 xl:grid-cols-2">
-        <section className="card-mc p-5 sm:p-6">
-          <header className="mb-5 flex items-center justify-between gap-4">
-            <h2 className="text-2xl font-bold">Hizmetler</h2>
-            <Link href="/panel/market" className="flex items-center gap-1.5 text-[15px] font-medium text-link hover:underline">
+        <section className="card-mc p-5">
+          <header className="mb-3 flex items-center justify-between gap-4">
+            <h2 className="text-[16px] font-semibold">Hizmetler</h2>
+            <Link href="/panel/market" className="flex items-center gap-1.5 text-[14px] font-medium text-accent hover:underline">
               Hizmet satın al <Icon name="arrow" className="h-4 w-4" />
             </Link>
           </header>
@@ -125,10 +118,10 @@ export default async function PanelHome() {
           )}
         </section>
 
-        <section className="card-mc p-5 sm:p-6">
-          <header className="mb-5 flex items-center justify-between gap-4">
-            <h2 className="text-2xl font-bold">Son faturalar</h2>
-            <Link href="/panel/faturalar" className="flex items-center gap-1.5 text-[15px] font-medium text-link hover:underline">
+        <section className="card-mc p-5">
+          <header className="mb-3 flex items-center justify-between gap-4">
+            <h2 className="text-[16px] font-semibold">Son faturalar</h2>
+            <Link href="/panel/faturalar" className="flex items-center gap-1.5 text-[14px] font-medium text-accent hover:underline">
               Tüm faturalar <Icon name="arrow" className="h-4 w-4" />
             </Link>
           </header>

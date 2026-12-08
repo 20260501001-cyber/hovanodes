@@ -12,7 +12,7 @@ export default function ForgotPage() {
       <AuthHeading title="Şifreni mi unuttun?" icon="key">
         Hesabına kayıtlı e-posta adresini yaz. Yeni şifre belirlemen için bir link gönderelim. Link bir saat geçerlidir.
       </AuthHeading>
-      <ActionForm action={requestReset} submit="Sıfırlama linkini gönder" buttonClass="btn-mc w-full !py-3 !text-[15px]" className="space-y-5">
+      <ActionForm action={requestReset} submit="Sıfırlama linkini gönder" buttonClass="btn-mc w-full !h-10 !text-[14px]" className="space-y-5">
         <Field label="E-posta adresi">
           <Input name="email" type="email" required autoComplete="email" placeholder="ornek@mail.com" />
         </Field>

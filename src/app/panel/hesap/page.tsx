@@ -25,13 +25,13 @@ export default async function AccountPage() {
         <div className="space-y-6">
           <section className="card-mc p-6">
             <div className="flex items-center gap-4">
-              <span className="grid h-16 w-16 place-items-center rounded-2xl bg-accent text-xl font-bold text-accent-ink">{initials}</span>
+              <span className="grid h-16 w-16 place-items-center rounded-2xl bg-accent text-[16px] font-semibold text-accent-ink">{initials}</span>
               <div className="min-w-0">
-                <p className="truncate text-lg font-bold">{name}</p>
-                <p className="truncate text-[15px] text-muted">{user.email}</p>
+                <p className="truncate text-[16px] font-semibold">{name}</p>
+                <p className="truncate text-[14px] text-muted">{user.email}</p>
               </div>
             </div>
-            <dl className="mt-6 space-y-3 border-t border-border pt-5 text-[15px]">
+            <dl className="mt-6 space-y-3 border-t border-border pt-5 text-[14px]">
               <div className="flex justify-between gap-4">
                 <dt className="text-muted">E-posta durumu</dt>
                 <dd className={user.emailVerifiedAt ? "text-accent" : "text-gold"}>{user.emailVerifiedAt ? "Onaylı" : "Onay bekliyor"}</dd>
@@ -79,7 +79,7 @@ export default async function AccountPage() {
           <Card title="İki adımlı doğrulama" icon="shield" description="Şifren ele geçirilse bile hesabına başkası giremez">
             {user.totpEnabled ? (
               <ActionForm key="off" action={disableTotp} submit="İki adımlı doğrulamayı kapat" buttonClass={btnGhost} className="space-y-4">
-                <div className="flex items-start gap-3 rounded-2xl border border-accent/25 bg-accent/[0.06] p-4 text-[15px]">
+                <div className="flex items-start gap-3 rounded-2xl border border-accent/25 bg-accent/[0.06] p-4 text-[14px]">
                   <Icon name="check" className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
                   <p>Açık. Her girişte doğrulama uygulamandaki kodu soruyoruz.</p>
                 </div>
@@ -93,7 +93,7 @@ export default async function AccountPage() {
                   <li className="rounded-2xl bg-white p-3">
                     <QRCode value={totpUri(secret, user.email)} />
                   </li>
-                  <li className="space-y-4 text-[15px]">
+                  <li className="space-y-4 text-[14px]">
                     <div>
                       <p className="font-semibold">1. QR kodu okut</p>
                       <p className="mt-1 text-muted">Google Authenticator, Authy, 1Password ya da benzeri bir uygulamada yeni hesap ekle ve kodu okut.</p>
@@ -111,7 +111,7 @@ export default async function AccountPage() {
               </ActionForm>
             ) : (
               <ActionForm key="start" action={startTotp} submit="Kurulumu başlat" className="space-y-4" resetOnSuccess={false}>
-                <p className="max-w-2xl text-[15px] leading-relaxed text-muted">
+                <p className="max-w-2xl text-[14px] leading-relaxed text-muted">
                   Açtığında girişte şifrenin yanında telefonundaki doğrulama uygulamasının ürettiği 6 haneli kodu da isteriz. Kurulum bir dakika sürer.
                 </p>
               </ActionForm>

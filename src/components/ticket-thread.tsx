@@ -31,7 +31,7 @@ export function TicketThread({
               </p>
               <div
                 className={
-                  "inline-block whitespace-pre-wrap rounded-2xl px-4 py-3 text-left text-[15px] leading-relaxed " +
+                  "inline-block whitespace-pre-wrap rounded-2xl px-4 py-3 text-left text-[14px] leading-relaxed " +
                   (mine ? "rounded-tr-md bg-accent/[0.12] text-foreground" : "rounded-tl-md bg-surface-2 text-foreground")
                 }
               >

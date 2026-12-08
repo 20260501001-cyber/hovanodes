@@ -45,7 +45,7 @@ export default async function AdminMarket() {
                 </Td>
                 <Td>{seller}</Td>
                 <Td>${item.priceUsd}</Td>
-                <Td><a className="font-semibold text-link hover:underline" href={`/api/market/${item.id}/download`}>{item.fileName} ({fmtSize(item.fileSize)})</a></Td>
+                <Td><a className="font-semibold text-accent hover:underline" href={`/api/market/${item.id}/download`}>{item.fileName} ({fmtSize(item.fileSize)})</a></Td>
                 <Td>{LABEL[item.status]}</Td>
                 <Td>
                   <ActionForm action={setItemStatus} submit="Uygula" className="flex flex-wrap items-center gap-2" buttonClass="btn-mc-ghost">

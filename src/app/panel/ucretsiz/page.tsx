@@ -44,10 +44,10 @@ export default async function FreePage() {
           <div className="space-y-6">
             <section className="card-mc p-6">
               <div className="flex items-center gap-4">
-                <span className="thumb-grass h-14 w-14 shrink-0 rounded-2xl" />
+                <span className="thumb-grass h-9 w-9 shrink-0 rounded-lg" />
                 <div>
-                  <p className="text-xl font-bold">{product.name}</p>
-                  <p className="text-[15px] text-muted">Paper, Purpur, Fabric, Forge ve diğer yazılımlar</p>
+                  <p className="text-[16px] font-semibold">{product.name}</p>
+                  <p className="text-[14px] text-muted">Paper, Purpur, Fabric, Forge ve diğer yazılımlar</p>
                 </div>
               </div>
               <div className="mt-6 grid grid-cols-3 gap-3">
@@ -71,18 +71,18 @@ export default async function FreePage() {
           <aside className="card-mc h-fit p-6">
             {existing ? (
               <div className="space-y-4">
-                <p className="text-lg font-bold">Ücretsiz sunucun hazır</p>
-                <p className="text-[15px] leading-relaxed text-muted">Her hesap bir ücretsiz sunucu alabilir. Seninki zaten açık.</p>
-                <Link href={`/panel/hizmet/${existing.id}`} className="btn-mc w-full !py-3">
+                <p className="text-[16px] font-semibold">Ücretsiz sunucun hazır</p>
+                <p className="text-[14px] leading-relaxed text-muted">Her hesap bir ücretsiz sunucu alabilir. Seninki zaten açık.</p>
+                <Link href={`/panel/hizmet/${existing.id}`} className="btn-mc w-full !h-10">
                   Sunucuma git <Icon name="arrow" />
                 </Link>
                 <Link href="/panel/deneme" className="btn-mc-ghost w-full">Daha güçlü paketi ücretsiz dene</Link>
               </div>
             ) : user.emailVerifiedAt ? (
-              <ActionForm action={claimFreeServer} submit="Ücretsiz sunucumu oluştur" buttonClass="btn-mc w-full !py-3" className="space-y-5">
+              <ActionForm action={claimFreeServer} submit="Ücretsiz sunucumu oluştur" buttonClass="btn-mc w-full !h-10" className="space-y-5">
                 <div>
-                  <p className="text-lg font-bold">Sunucunu oluştur</p>
-                  <p className="mt-1 text-[15px] text-muted">Kurulum genelde bir dakikadan kısa sürer.</p>
+                  <p className="text-[16px] font-semibold">Sunucunu oluştur</p>
+                  <p className="mt-1 text-[14px] text-muted">Kurulum genelde bir dakikadan kısa sürer.</p>
                 </div>
                 <SoftwarePicker versions={versions} list={software.map(({ id, name, family, description, versionVariable }) => ({ id, name, family, description, versionVariable }))} defaultId={product ? defaultSoftwareId(product, software) : null} compact />
                 {domain && (

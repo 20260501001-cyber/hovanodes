@@ -76,19 +76,19 @@ export function ServerConsole({ serviceId, minecraft = false }: { serviceId: str
   return (
     <div className="space-y-3">
       {minecraft && eula && (
-        <ActionForm action={acceptEula} submit="Kabul et ve başlat" className="flex flex-wrap items-center gap-3 rounded-2xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm" resetOnSuccess={false}>
+        <ActionForm action={acceptEula} submit="Kabul et ve başlat" className="flex flex-wrap items-center gap-3 rounded-xl border border-gold/35 bg-gold/[0.06] px-4 py-3 text-[14px]" resetOnSuccess={false}>
           <input type="hidden" name="serviceId" value={serviceId} />
           <input type="hidden" name="start" value="on" />
           <label className="flex min-w-0 flex-1 items-center gap-2.5">
             <input type="checkbox" name="agree" required className="h-4 w-4 accent-[#4fd1a1]" />
             <span>
-              Sunucu açılmak için <a href={EULA_URL} target="_blank" rel="noreferrer" className="text-link hover:underline">Minecraft EULA</a> onayını bekliyor. Okudum, kabul ediyorum.
+              Sunucu açılmak için <a href={EULA_URL} target="_blank" rel="noreferrer" className="text-accent hover:underline">Minecraft EULA</a> onayını bekliyor. Okudum, kabul ediyorum.
             </span>
           </label>
         </ActionForm>
       )}
-      <div className="flex flex-wrap gap-4 text-sm text-muted">
-        <span>Konsol: {status}</span>
+      <div className="flex h-5 flex-wrap gap-x-4 overflow-hidden text-[13px] tabular-nums text-muted">
+        <span className="w-[16rem] truncate">Konsol: {status}</span>
         {stats && (
           <>
             <span>Durum: {stats.state}</span>
@@ -98,7 +98,7 @@ export function ServerConsole({ serviceId, minecraft = false }: { serviceId: str
           </>
         )}
       </div>
-      <pre ref={box} className="h-[28rem] overflow-y-auto whitespace-pre-wrap break-all rounded-2xl border border-border bg-[#0b0b0d] p-4 font-mono text-xs leading-5 text-[#d8d8dc]">
+      <pre ref={box} className="h-[28rem] overflow-y-auto whitespace-pre-wrap break-all rounded-xl border border-border bg-[#08090a] p-4 font-mono text-[12px] leading-5 text-[#d4d4d8]">
         {lines.join("\n") || "Konsol çıktısı burada görünecek."}
       </pre>
       <form

@@ -13,8 +13,8 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
         Hesabın artık tamamen aktif. Panele geçip ücretsiz Minecraft sunucunu kurabilir ya da bir paket seçebilirsin.
       </AuthHeading>
       <div className="flex flex-wrap gap-3">
-        <Link href="/panel/ucretsiz" className="btn-mc !py-3">Ücretsiz sunucumu kur</Link>
-        <Link href="/panel" className="btn-mc-ghost !py-3">Panele git</Link>
+        <Link href="/panel/ucretsiz" className="btn-mc !h-10">Ücretsiz sunucumu kur</Link>
+        <Link href="/panel" className="btn-mc-ghost !h-10">Panele git</Link>
       </div>
     </>
   ) : (
@@ -23,8 +23,8 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
         Onay linkleri güvenlik için bir süre sonra geçersiz olur ya da daha önce kullanılmış olabilir. Panele giriş yapınca üstteki uyarıdan yeni bir onay e-postası isteyebilirsin.
       </AuthHeading>
       <div className="flex flex-wrap gap-3">
-        <Link href="/panel" className="btn-mc !py-3">Panele git</Link>
-        <Link href="/giris" className="btn-mc-ghost !py-3">Giriş yap</Link>
+        <Link href="/panel" className="btn-mc !h-10">Panele git</Link>
+        <Link href="/giris" className="btn-mc-ghost !h-10">Giriş yap</Link>
       </div>
     </>
   );

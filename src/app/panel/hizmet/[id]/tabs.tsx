@@ -68,34 +68,39 @@ export async function ConsoleTab({ c }: { c: TabCtx }) {
   const { service, product, isMc } = c;
   const needsEula = isMc && !service.eulaAcceptedAt && !(await eulaAccepted(c.cfg, c.identifier).catch(() => true));
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {needsEula && (
         <Card title="Minecraft EULA onayı" icon="file" description="Minecraft sunucuları bu onay olmadan açılmaz">
           <ActionForm action={acceptEula} submit="Kabul et ve sunucuyu başlat" resetOnSuccess={false} className="space-y-4">
             <Hidden id={service.id} />
             <input type="hidden" name="start" value="on" />
-            <label className="flex items-start gap-3 text-[15px] leading-relaxed text-muted">
+            <label className="flex items-start gap-3 text-[14px] leading-relaxed text-muted">
               <input type="checkbox" name="agree" required className={"mt-1 h-4 w-4 " + box} />
               <span>
-                <a href={EULA_URL} target="_blank" rel="noreferrer" className="text-link hover:underline">Minecraft Son Kullanıcı Lisans Sözleşmesi&apos;ni</a> okudum ve kabul
+                <a href={EULA_URL} target="_blank" rel="noreferrer" className="text-accent hover:underline">Minecraft Son Kullanıcı Lisans Sözleşmesi&apos;ni</a> okudum ve kabul
                 ediyorum. Onay sunucundaki eula.txt dosyasına yazılır.
               </span>
             </label>
           </ActionForm>
         </Card>
       )}
-      <Card title="Güç" icon="bolt" description={service.sleeping ? "Uyku modunda" : "Başlat, durdur ya da yeniden başlat"}>
-        {service.sleeping ? (
-          <div className="space-y-3">
-            <p className="text-[15px] text-muted">İçeride oyuncu olmadığı için sunucu uykuya alındı. Uyandırınca birkaç saniye içinde açılır.</p>
+      <section className="card-mc p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-[16px] font-semibold">Güç</h2>
+            <p className="text-[13px] text-muted">{service.sleeping ? "Uyku modunda" : "Başlat, durdur ya da yeniden başlat"}</p>
+          </div>
+          {!service.sleeping && <PowerButtons serviceId={service.id} />}
+        </div>
+        {service.sleeping && (
+          <div className="mt-3 space-y-3">
+            <p className="text-[14px] text-muted">İçeride oyuncu olmadığı için sunucu uykuya alındı. Uyandırınca birkaç saniye içinde açılır.</p>
             <WakeButton serviceId={service.id} />
           </div>
-        ) : (
-          <PowerButtons serviceId={service.id} />
         )}
-        {product.isFree && <p className="mt-4 text-sm text-muted">Ücretsiz sunucu oyuncu yokken otomatik uykuya geçer. Panele uzun süre girmezsen kapatılır.</p>}
-        {service.billingCycle === "trial" && <p className="mt-4 text-sm text-gold">Premium deneme {fmtDate(service.nextDueAt)} tarihinde sona erer.</p>}
-      </Card>
+        {product.isFree && <p className="mt-3 text-[13px] text-muted">Ücretsiz sunucu oyuncu yokken otomatik uykuya geçer. Panele uzun süre girmezsen kapatılır.</p>}
+        {service.billingCycle === "trial" && <p className="mt-3 text-[13px] text-gold">Premium deneme {fmtDate(service.nextDueAt)} tarihinde sona erer.</p>}
+            </section>
       <Card title="Konsol" icon="server">
         <ServerConsole serviceId={service.id} minecraft={isMc} />
       </Card>
@@ -169,12 +174,12 @@ export async function FilesTab({ c, dir, file }: { c: TabCtx; dir: string; file?
           <Textarea name="content" defaultValue={res.data.content} rows={24} className="text-[13px] leading-relaxed" spellCheck={false} />
         </ActionForm>
       ) : res.data.files.length === 0 && !parent ? (
-        <p className="py-6 text-center text-[15px] text-muted">Bu klasör boş.</p>
+        <p className="py-6 text-center text-[14px] text-muted">Bu klasör boş.</p>
       ) : (
         <ul className="rounded-2xl border border-border">
           {parent && (
             <li className="border-b border-border">
-              <Link href={q(parent)} className="flex items-center gap-3 px-4 py-3 text-[15px] text-muted hover:bg-surface-2">
+              <Link href={q(parent)} className="flex items-center gap-3 px-4 py-3 text-[14px] text-muted hover:bg-surface-2">
                 <Icon name="arrow" className="h-4 w-4 rotate-180" /> Üst klasör
               </Link>
             </li>
@@ -182,7 +187,7 @@ export async function FilesTab({ c, dir, file }: { c: TabCtx; dir: string; file?
           {res.data.files.map((f) => (
             <li key={f.name} className="group flex items-center gap-3 border-b border-border px-4 py-2.5 last:border-0 hover:bg-surface-2">
               <Icon name={f.is_file ? "file" : "folder"} className={"h-[18px] w-[18px] shrink-0 " + (f.is_file ? "text-faint" : "text-gold")} />
-              <Link href={f.is_file ? q(dir, join(f.name)) : q(join(f.name))} className="min-w-0 flex-1 truncate text-[15px]">
+              <Link href={f.is_file ? q(dir, join(f.name)) : q(join(f.name))} className="min-w-0 flex-1 truncate text-[14px]">
                 {f.name}
               </Link>
               <span className="hidden w-24 text-right text-[13px] text-faint sm:block">{f.is_file ? fmtSize(f.size) : ""}</span>
@@ -233,18 +238,18 @@ export async function DatabasesTab({ c }: { c: TabCtx }) {
   const res = await safe(() => ptero.listDatabases(c.cfg, c.identifier));
   const limit = Number((c.product.specs as { databases?: number }).databases ?? 0);
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <Card title="Veritabanları" icon="list" description={`MySQL veritabanları · paket limiti ${limit}`}>
         {res.data === null ? (
           <Alert tone="red">{res.error}</Alert>
         ) : res.data.length === 0 ? (
-          <p className="text-[15px] text-muted">Henüz veritabanı yok.</p>
+          <p className="text-[14px] text-muted">Henüz veritabanı yok.</p>
         ) : (
           <ul className="space-y-3">
             {res.data.map((d) => (
               <li key={d.id} className="rounded-2xl border border-border bg-panel p-4">
                 <div className="flex flex-wrap items-center gap-3">
-                  <p className="min-w-0 flex-1 truncate font-mono text-[15px] font-semibold">{d.name}</p>
+                  <p className="min-w-0 flex-1 truncate font-mono text-[14px] font-semibold">{d.name}</p>
                   <ActionForm action={rotateDbPassword} submit="Şifreyi yenile" buttonClass="btn-xs" className="flex">
                     <Hidden id={id} />
                     <input type="hidden" name="db" value={d.id} />
@@ -312,7 +317,7 @@ export async function SchedulesTab({ c }: { c: TabCtx }) {
   const id = c.service.id;
   const res = await safe(() => ptero.listSchedules(c.cfg, c.identifier));
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {res.error && <Alert tone="red">{res.error}</Alert>}
       {res.data?.map((s) => (
         <Card
@@ -416,7 +421,7 @@ export async function BackupsTab({ c }: { c: TabCtx }) {
       {res.data === null ? (
         <Alert tone="red">{res.error}</Alert>
       ) : res.data.length === 0 ? (
-        <p className="text-[15px] text-muted">Henüz yedek yok.</p>
+        <p className="text-[14px] text-muted">Henüz yedek yok.</p>
       ) : (
         <ul className="space-y-2">
           {res.data.map((b) => {
@@ -425,7 +430,7 @@ export async function BackupsTab({ c }: { c: TabCtx }) {
             return (
               <li key={b.uuid} className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-panel px-4 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-semibold">{b.name} {locked && <span className="text-xs font-normal text-gold">kilitli</span>}</p>
+                  <p className="truncate text-[14px] font-semibold">{b.name} {locked && <span className="text-xs font-normal text-gold">kilitli</span>}</p>
                   <p className="text-[13px] text-muted">{fmtDate(b.created_at)} · {done ? fmtSize(b.bytes) : "hazırlanıyor"}</p>
                 </div>
                 {done && (
@@ -468,7 +473,7 @@ export async function NetworkTab({ c, domain }: { c: TabCtx; domain: string | nu
   const res = await safe(() => ptero.listAllocations(c.cfg, c.identifier));
   const limit = Number((c.product.specs as { allocations?: number }).allocations ?? 1);
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {c.isMc && domain && (
         <Card title="Bağlantı adresi" icon="globe" description="Oyuncuların sunucuna bu adresle bağlanır">
           <ActionForm action={setSubdomain} submit="Adresi kaydet" resetOnSuccess={false}>
@@ -493,7 +498,7 @@ export async function NetworkTab({ c, domain }: { c: TabCtx; domain: string | nu
           <ul className="space-y-2">
             {res.data.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-panel px-4 py-3">
-                <span className="font-mono text-[15px] font-semibold">{a.ip_alias || a.ip}:{a.port}</span>
+                <span className="font-mono text-[14px] font-semibold">{a.ip_alias || a.ip}:{a.port}</span>
                 {a.is_default && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-xs text-accent">Ana port</span>}
                 <ActionForm action={noteAllocation} submit="Kaydet" buttonClass="btn-xs" className="flex min-w-0 flex-1 items-center gap-2" resetOnSuccess={false}>
                   <Hidden id={id} />
@@ -528,18 +533,18 @@ export async function UsersTab({ c }: { c: TabCtx }) {
   const res = await safe(() => ptero.listSubusers(c.cfg, c.identifier));
   const sets = Object.entries(PERMISSION_LABELS);
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <Card title="Alt kullanıcılar" icon="users" description="Arkadaşlarına sunucunda yetki ver. Pterodactyl paneline kendi hesaplarıyla girerler.">
         {res.data === null ? (
           <Alert tone="red">{res.error}</Alert>
         ) : res.data.length === 0 ? (
-          <p className="text-[15px] text-muted">Henüz alt kullanıcı yok.</p>
+          <p className="text-[14px] text-muted">Henüz alt kullanıcı yok.</p>
         ) : (
           <ul className="space-y-2">
             {res.data.map((u) => (
               <li key={u.uuid} className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-panel px-4 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-semibold">{u.email}</p>
+                  <p className="truncate text-[14px] font-semibold">{u.email}</p>
                   <p className="text-[13px] text-muted">{u.username} · {u.permissions.length} izin</p>
                 </div>
                 <ActionForm action={editSubuser} submit="Güncelle" buttonClass="btn-xs" className="flex items-center gap-2" resetOnSuccess={false}>
@@ -588,7 +593,7 @@ export async function StartupTab({ c }: { c: TabCtx }) {
   const startup = all.filter((v) => v.is_editable && v.env_variable !== versionVar);
   const images = Object.entries(res.data?.images ?? {});
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {res.error && <Alert tone="red">{res.error}</Alert>}
       {(versionVar || eggs.length > 1) && (
         <div className="grid gap-6 lg:grid-cols-2">
@@ -679,7 +684,7 @@ export async function SettingsTab({ c, address, billing }: { c: TabCtx; address:
   const id = service.id;
   const res = await safe(() => ptero.getServerFull(c.cfg, c.identifier));
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Sunucu adı" icon="gear">
           <ActionForm action={renameAction} submit="Kaydet" resetOnSuccess={false} className="space-y-4">
@@ -712,7 +717,7 @@ export async function SettingsTab({ c, address, billing }: { c: TabCtx; address:
         <Card title="Topluluk vitrini" icon="list" description="Sunucunu herkese açık sunucu listesinde göster">
           <ActionForm action={saveListing} submit="Kaydet" className="space-y-5" resetOnSuccess={false}>
             <Hidden id={id} />
-            <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-border bg-panel px-4 py-3.5 text-[15px]">
+            <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-border bg-panel px-4 py-3.5 text-[14px]">
               <input type="checkbox" name="listed" defaultChecked={service.listed} className={"h-4 w-4 " + box} />
               Sunucumu herkese açık listede göster
             </label>
@@ -730,7 +735,7 @@ export async function SettingsTab({ c, address, billing }: { c: TabCtx; address:
 
       <Card title="Yeniden kur" icon="alert" description="Kurulum betiğini tekrar çalıştırır">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="max-w-xl text-[15px] leading-relaxed text-muted">Sunucu durdurulur ve yazılım yeniden indirilir. Dosyaların genelde kalır ama bazı egg&apos;ler yapılandırma dosyalarını sıfırlayabilir; önce yedek al.</p>
+          <p className="max-w-xl text-[14px] leading-relaxed text-muted">Sunucu durdurulur ve yazılım yeniden indirilir. Dosyaların genelde kalır ama bazı egg&apos;ler yapılandırma dosyalarını sıfırlayabilir; önce yedek al.</p>
           <ActionForm action={reinstallAction} submit="Yeniden kur" buttonClass={btnDanger} className="flex flex-col items-end gap-2" confirm="Sunucu yeniden kurulacak. Emin misin?">
             <Hidden id={id} />
           </ActionForm>
@@ -781,7 +786,7 @@ export async function ActivityTab({ c }: { c: TabCtx }) {
       {res.data === null ? (
         <Alert tone="red">{res.error}</Alert>
       ) : res.data.length === 0 ? (
-        <p className="text-[15px] text-muted">Henüz kayıt yok.</p>
+        <p className="text-[14px] text-muted">Henüz kayıt yok.</p>
       ) : (
         <ul className="divide-y divide-border">
           {res.data.map((a) => {
@@ -791,7 +796,7 @@ export async function ActivityTab({ c }: { c: TabCtx }) {
               .join(" · ");
             return (
               <li key={a.id} className="flex flex-wrap items-center gap-3 py-2.5">
-                <span className="min-w-0 flex-1 text-[15px]">
+                <span className="min-w-0 flex-1 text-[14px]">
                   {EVENTS[a.event] ?? a.event.replace(/^server:/, "")}
                   {detail && <span className="ml-2 font-mono text-[13px] text-muted">{detail.slice(0, 120)}</span>}
                 </span>

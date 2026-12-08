@@ -33,13 +33,13 @@ const THUMB: Record<string, string> = { minecraft: "thumb-grass", discord_bot: "
 const THUMB_ICON = { discord_bot: "bot", web_hosting: "globe", afk: "bot" } as const;
 
 const select =
-  "h-12 rounded-2xl border border-border bg-background/50 px-4 text-[15px] outline-none focus:border-border-2 [&>option]:bg-surface-2";
+  "h-[38px] rounded-xl border border-border-2 bg-background px-3 text-[14px] outline-none focus:border-accent/50 [&>option]:bg-surface-2";
 
 function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
-    <label className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-2xl border border-border bg-background/50 px-4 focus-within:border-border-2">
-      <Icon name="search" className="h-[18px] w-[18px] shrink-0 text-muted" />
-      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted" />
+    <label className="flex h-[38px] min-w-[10rem] flex-1 items-center gap-2 rounded-xl border border-border-2 bg-background px-3 focus-within:border-accent/50">
+      <Icon name="search" className="h-4 w-4 shrink-0 text-faint" />
+      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint" />
     </label>
   );
 }
@@ -71,33 +71,33 @@ export function ServiceList({ rows }: { rows: ServiceRow[] }) {
           <option value="price">Fiyat</option>
         </select>
       </div>
-      <ul className="mt-4 space-y-2">
-        {list.length === 0 && <li className="py-10 text-center text-[15px] text-muted">{rows.length ? "Eşleşen hizmet yok." : "Henüz hizmetin yok."}</li>}
+      <ul className="mt-3 space-y-0.5">
+        {list.length === 0 && <li className="py-10 text-center text-[14px] text-muted">{rows.length ? "Eşleşen hizmet yok." : "Henüz hizmetin yok."}</li>}
         {list.map((r) => {
           const [line, color] = r.sleeping ? ["Uykuda, oyuncu girince uyandır", "text-diamond"] : (STATUS_LINE[r.status] ?? [r.status, "text-muted"]);
           const dot = r.status === "active" ? (r.sleeping ? "bg-diamond" : "bg-accent") : r.status === "failed" ? "bg-redstone" : "bg-gold";
           return (
             <li key={r.id}>
               <Link href={`/panel/hizmet/${r.id}`} className="row-item">
-                <span className={"relative h-12 w-12 shrink-0 rounded-[14px] " + (THUMB[r.category] ?? "bg-surface-2")}>
+                <span className={"relative h-9 w-9 shrink-0 rounded-lg " + (THUMB[r.category] ?? "bg-surface-2")}>
                   {r.category !== "minecraft" && (
-                    <Icon name={THUMB_ICON[r.category as keyof typeof THUMB_ICON] ?? "server"} className="absolute inset-0 m-auto h-5 w-5 text-white/90" />
+                    <Icon name={THUMB_ICON[r.category as keyof typeof THUMB_ICON] ?? "server"} className="absolute inset-0 m-auto h-4 w-4 text-white/90" />
                   )}
-                  <span className={"absolute -right-0.5 -bottom-0.5 h-3.5 w-3.5 rounded-full border-[3px] border-surface " + dot} />
+                  <span className={"absolute -right-1 -bottom-1 h-3 w-3 rounded-full border-2 border-surface " + dot} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[16px] font-semibold">{r.name}</span>
-                  <span className={"block truncate text-[14px] " + color}>
-                    {r.status === "active" && r.address && !r.sleeping ? <span className="font-mono text-[13px] text-muted">{r.address}</span> : line}
+                  <span className="block truncate text-[14px] font-medium">{r.name}</span>
+                  <span className={"block truncate text-[13px] " + color}>
+                    {r.status === "active" && r.address && !r.sleeping ? <span className="font-mono text-[12px] text-muted">{r.address}</span> : line}
                   </span>
                 </span>
-                <span className="shrink-0 text-right text-[16px] font-semibold tabular-nums">
+                <span className="shrink-0 text-right text-[14px] font-medium tabular-nums">
                   {r.isFree ? (
                     <span className="text-accent">Ücretsiz</span>
                   ) : (
                     <>
                       <Money usd={r.priceUsd} />
-                      <span className="text-[14px] font-normal text-muted"> {CYCLE[r.cycle ?? "monthly"] ?? ""}</span>
+                      <span className="text-[13px] font-normal text-faint"> {CYCLE[r.cycle ?? "monthly"] ?? ""}</span>
                     </>
                   )}
                 </span>
@@ -125,23 +125,23 @@ export function InvoiceList({ rows }: { rows: InvoiceRow[] }) {
           <option value="unpaid">Ödenmeyen</option>
         </select>
       </div>
-      <ul className="mt-4 space-y-2">
-        {list.length === 0 && <li className="py-10 text-center text-[15px] text-muted">{rows.length ? "Eşleşen fatura yok." : "Henüz faturan yok."}</li>}
+      <ul className="mt-3 space-y-0.5">
+        {list.length === 0 && <li className="py-10 text-center text-[14px] text-muted">{rows.length ? "Eşleşen fatura yok." : "Henüz faturan yok."}</li>}
         {list.map((r) => (
           <li key={r.id} className="row-item">
             <span className="min-w-0 flex-1">
-              <Link href={`/panel/faturalar/${r.id}`} className="block text-[16px] font-semibold text-link hover:underline">
+              <Link href={`/panel/faturalar/${r.id}`} className="block text-[14px] font-medium hover:text-accent">
                 {r.number}
               </Link>
-              <span className="block truncate text-[14px] text-foreground/80">
+              <span className="block truncate text-[13px] text-muted">
                 <Money usd={r.amountUsd} />, {STATUS[r.status] ?? r.status}
-                <span className="text-muted"> · {r.date}</span>
+                <span className="text-faint"> · {r.date}</span>
               </span>
             </span>
             {r.status === "unpaid" ? (
-              <Link href="/panel/faturalar" className="btn-mc !rounded-xl !px-3.5 !py-2 text-sm">Öde</Link>
+              <Link href="/panel/faturalar" className="btn-mc !h-8 !px-3 !text-[13px]">Öde</Link>
             ) : (
-              <Link href={`/panel/faturalar/${r.id}?yazdir=1`} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-[14px] text-muted hover:bg-white/5 hover:text-foreground">
+              <Link href={`/panel/faturalar/${r.id}?yazdir=1`} className="btn-xs text-muted">
                 <Icon name="download" className="h-4 w-4" /> PDF
               </Link>
             )}

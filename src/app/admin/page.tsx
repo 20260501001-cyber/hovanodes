@@ -4,7 +4,7 @@ import { Icon } from "@/components/icons";
 import { Badge, Card, Empty, fmtDate, PageTitle, StatTile } from "@/components/ui";
 import { db } from "@/db";
 import { abuseEvents, invoices, marketItems, products, services, tickets, users, withdrawals } from "@/db/schema";
-import { formatUsd } from "@/lib/currency";
+import { Money } from "@/components/currency";
 
 export default async function AdminHome() {
   const now = new Date();
@@ -59,7 +59,7 @@ export default async function AdminHome() {
       <PageTitle description={now.toLocaleDateString("tr-TR", { dateStyle: "full", timeZone: "Europe/Istanbul" }) + ", işletmenin özeti."}>Genel bakış</PageTitle>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile highlight label="Bu ay gelir" value={formatUsd(total)} hint="Ödenen faturalar" href="/admin/faturalar" />
+        <StatTile highlight label="Bu ay gelir" value={<Money usd={Number(total)} />} hint="Ödenen faturalar" href="/admin/faturalar" />
         <StatTile label="Kullanıcı" value={userCount} hint={`Son 7 günde ${newUsers} yeni kayıt`} href="/admin/kullanicilar" />
         <StatTile label="Aktif hizmet" value={active} hint={suspended ? `${suspended} hizmet askıda` : "Askıda hizmet yok"} href="/admin/hizmetler" />
         <StatTile label="Bekleyen destek" value={openTickets} hint={openTickets ? "Yanıt bekleyen talepler" : "Bekleyen talep yok"} href="/admin/destek" />
@@ -68,12 +68,12 @@ export default async function AdminHome() {
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <Card title="Yapılacaklar" icon="alert" className="lg:col-span-1">
           {open.length === 0 ? (
-            <p className="text-[15px] text-muted">Bekleyen iş yok, her şey yolunda.</p>
+            <p className="text-[14px] text-muted">Bekleyen iş yok, her şey yolunda.</p>
           ) : (
             <ul className="space-y-2">
               {open.map(([n, label, href]) => (
                 <li key={label}>
-                  <Link href={href} className="row-item !bg-panel text-[15px]">
+                  <Link href={href} className="row-item !bg-panel text-[14px]">
                     <span className="grid h-8 min-w-8 place-items-center rounded-lg bg-redstone px-1.5 text-sm font-bold text-white">{n}</span>
                     <span className="flex-1">{label}</span>
                     <Icon name="arrow" className="h-4 w-4 text-muted" />
@@ -84,13 +84,13 @@ export default async function AdminHome() {
           )}
         </Card>
 
-        <Card title="Son siparişler" icon="server" className="lg:col-span-2" actions={<Link href="/admin/hizmetler" className="text-[15px] font-medium text-link hover:underline">Tümü</Link>}>
+        <Card title="Son siparişler" icon="server" className="lg:col-span-2" actions={<Link href="/admin/hizmetler" className="text-[14px] font-medium text-accent hover:underline">Tümü</Link>}>
           {recent.length === 0 ? (
             <Empty>Henüz sipariş yok.</Empty>
           ) : (
             <ul className="space-y-2">
               {recent.map(({ s, p, email }) => (
-                <li key={s.id} className="row-item !bg-panel text-[15px]">
+                <li key={s.id} className="row-item !bg-panel text-[14px]">
                   <div className="min-w-0 flex-1">
                     <Link href={`/panel/hizmet/${s.id}`} className="font-medium hover:text-accent">{p}</Link>
                     <p className="truncate text-xs text-muted">{email}</p>
@@ -105,13 +105,13 @@ export default async function AdminHome() {
       </div>
 
       <div className="mt-6">
-        <Card title="Yanıt bekleyen talepler" icon="help" actions={<Link href="/admin/destek" className="text-[15px] font-medium text-link hover:underline">Tümü</Link>}>
+        <Card title="Yanıt bekleyen talepler" icon="help" actions={<Link href="/admin/destek" className="text-[14px] font-medium text-accent hover:underline">Tümü</Link>}>
           {recentTickets.length === 0 ? (
             <p className="text-sm text-muted">Bekleyen talep yok.</p>
           ) : (
             <ul className="space-y-2">
               {recentTickets.map(({ t, email }) => (
-                <li key={t.id} className="row-item !bg-panel text-[15px]">
+                <li key={t.id} className="row-item !bg-panel text-[14px]">
                   <div className="min-w-0 flex-1">
                     <Link href={`/admin/destek/${t.id}`} className="font-medium hover:text-accent">{t.subject}</Link>
                     <p className="truncate text-xs text-muted">{email}</p>

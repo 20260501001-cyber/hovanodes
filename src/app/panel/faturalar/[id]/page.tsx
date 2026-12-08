@@ -35,7 +35,7 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
   return (
     <div className="mx-auto max-w-3xl">
       <div className="no-print mb-6 flex items-center justify-between gap-3">
-        <Link href="/panel/faturalar" className="flex items-center gap-1.5 text-[15px] text-muted hover:text-foreground">
+        <Link href="/panel/faturalar" className="flex items-center gap-1.5 text-[14px] text-muted hover:text-foreground">
           <Icon name="arrow" className="h-4 w-4 rotate-180" /> Faturalar
         </Link>
         <PrintButton auto={yazdir === "1"} />
@@ -46,18 +46,18 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
           <div className="flex items-center gap-3">
             <Image src="/logo.png" alt="" width={48} height={48} className="rounded-xl" />
             <div>
-              <p className="text-xl font-extrabold">{siteName || "Hova Nodes"}</p>
+              <p className="text-[16px] font-semibold">{siteName || "Hova Nodes"}</p>
               <p className="text-sm text-muted print:text-neutral-600">Ödeme dökümü</p>
             </div>
           </div>
           <div className="text-right">
-            <p className="text-2xl font-bold">{i.number}</p>
+            <p className="text-[16px] font-semibold">{i.number}</p>
             <div className="mt-2 flex justify-end print:hidden"><Badge status={i.status} /></div>
             <p className="mt-2 hidden text-sm print:block">{i.status === "paid" ? "Ödendi" : "Ödenmedi"}</p>
           </div>
         </header>
 
-        <dl className="grid gap-6 py-8 text-[15px] sm:grid-cols-3">
+        <dl className="grid gap-6 py-8 text-[14px] sm:grid-cols-3">
           <div>
             <dt className="text-sm text-muted print:text-neutral-600">Müşteri</dt>
             <dd className="mt-1 font-medium">{user.name || "-"}</dd>
@@ -73,7 +73,7 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
           </div>
         </dl>
 
-        <table className="w-full text-[15px]">
+        <table className="w-full text-[14px]">
           <thead>
             <tr className="border-y border-border text-left text-sm text-muted print:border-neutral-300 print:text-neutral-600">
               <th className="py-3 font-medium">Açıklama</th>
@@ -94,7 +94,7 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
           <tfoot>
             <tr>
               <td className="pt-5 text-right text-muted print:text-neutral-600">Toplam</td>
-              <td className="pt-5 text-right text-2xl font-bold tabular-nums">{formatUsd(i.amountUsd)}</td>
+              <td className="pt-5 text-right text-[16px] font-semibold tabular-nums">{formatUsd(i.amountUsd)}</td>
             </tr>
             <tr>
               <td />

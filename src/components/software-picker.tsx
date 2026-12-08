@@ -29,7 +29,7 @@ export function SoftwarePicker({
   return (
     <div className="space-y-5">
       <fieldset>
-        <legend className="text-[15px] font-semibold">{title}</legend>
+        <legend className="text-[14px] font-semibold">{title}</legend>
         <p className="mt-1 text-sm text-muted">Sunucun bu yazılımla kurulur. Sonradan panelden değiştirebilirsin.</p>
         <div className="mt-4 space-y-4">
           {groups.map(([f, items]) => (
@@ -42,7 +42,7 @@ export function SoftwarePicker({
                     className="cursor-pointer rounded-2xl border border-border bg-panel px-4 py-3 transition hover:border-border-2 has-[:checked]:border-accent has-[:checked]:bg-accent/[0.06]"
                   >
                     <input type="radio" name="software" value={s.id} checked={selected === s.id} onChange={() => setSelected(s.id)} className="sr-only" />
-                    <span className="block text-[15px] font-semibold">{s.name}</span>
+                    <span className="block text-[14px] font-semibold">{s.name}</span>
                     {s.description && <span className="mt-0.5 block text-[13px] leading-snug text-muted">{s.description}</span>}
                   </label>
                 ))}

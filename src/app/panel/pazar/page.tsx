@@ -58,11 +58,11 @@ export default async function MySales({ searchParams }: { searchParams: Promise<
           <Table head={["Ürün", "Fiyat", "Satış", "Durum", "Dosya"]}>
             {mine.map((i) => (
               <tr key={i.id}>
-                <Td>{i.status === "approved" ? <Link href={`/pazar/${i.slug}`} className="font-semibold text-link hover:underline">{i.title}</Link> : i.title}</Td>
+                <Td>{i.status === "approved" ? <Link href={`/pazar/${i.slug}`} className="font-semibold text-accent hover:underline">{i.title}</Link> : i.title}</Td>
                 <Td><Money usd={Number(i.priceUsd)} /></Td>
                 <Td>{i.sales}</Td>
                 <Td>{LABEL[i.status]}{i.rejectReason && <span className="block text-xs text-muted">{i.rejectReason}</span>}</Td>
-                <Td><a href={`/api/market/${i.id}/download`} className="font-semibold text-link hover:underline">{fmtSize(i.fileSize)}</a></Td>
+                <Td><a href={`/api/market/${i.id}/download`} className="font-semibold text-accent hover:underline">{fmtSize(i.fileSize)}</a></Td>
               </tr>
             ))}
           </Table>
@@ -70,7 +70,7 @@ export default async function MySales({ searchParams }: { searchParams: Promise<
       </Card>
       <Card title="Satın aldıklarım">
         {bought.length === 0 ? (
-          <Empty>Henüz bir şey almadın. <Link href="/pazar" className="font-semibold text-link hover:underline">Pazar yerine göz at</Link>.</Empty>
+          <Empty>Henüz bir şey almadın. <Link href="/pazar" className="font-semibold text-accent hover:underline">Pazar yerine göz at</Link>.</Empty>
         ) : (
           <Table head={["Ürün", "Tarih", ""]}>
             {bought.map(({ item, at }) => (

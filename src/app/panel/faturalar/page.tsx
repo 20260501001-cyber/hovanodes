@@ -35,32 +35,32 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
       </div>
 
       <section className="card-mc p-3">
-        <p className="px-3 pb-3 pt-2 text-lg font-bold">Tüm faturalar</p>
+        <p className="px-3 pb-3 pt-2 text-[16px] font-semibold">Tüm faturalar</p>
         {rows.length === 0 ? (
           <Empty icon="receipt">Henüz faturan yok. İlk siparişinden sonra burada görünecek.</Empty>
         ) : (
           <ul className="space-y-1.5">
             {rows.map((i) => (
               <li key={i.id} className="row-item">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-surface-2 text-muted">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface-2 text-muted">
                   <Icon name="file" className="h-[18px] w-[18px]" />
                 </span>
                 <Link href={`/panel/faturalar/${i.id}`} className="min-w-0 flex-1">
-                  <span className="block font-mono text-[15px] font-semibold">{i.number}</span>
+                  <span className="block font-mono text-[14px] font-semibold">{i.number}</span>
                   <span className="block text-[13px] text-muted">
                     {i.status === "paid" ? `Ödendi: ${fmtDate(i.paidAt)}` : `Oluşturuldu: ${fmtDate(i.createdAt)}`}
                   </span>
                 </Link>
-                <span className="hidden text-right text-[15px] font-semibold tabular-nums sm:block">
+                <span className="hidden text-right text-[14px] font-semibold tabular-nums sm:block">
                   <Money usd={Number(i.amountUsd)} />
                 </span>
                 <Badge status={i.status} />
                 {i.status === "unpaid" ? (
                   <form action={payInvoice.bind(null, i.id)}>
-                    <button className="btn-mc !py-2 text-sm">Öde</button>
+                    <button className="btn-mc !h-8 text-sm">Öde</button>
                   </form>
                 ) : (
-                  <Link href={`/panel/faturalar/${i.id}`} className="btn-mc-ghost !py-2 text-sm">Görüntüle</Link>
+                  <Link href={`/panel/faturalar/${i.id}`} className="btn-mc-ghost !h-8 text-sm">Görüntüle</Link>
                 )}
               </li>
             ))}

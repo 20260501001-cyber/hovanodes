@@ -47,7 +47,7 @@ export default async function ProvidersPage() {
         <ProviderForm />
       </Card>
 
-      <h2 className="pt-4 text-xl font-bold">Node&apos;lar</h2>
+      <h2 className="pt-4 text-[16px] font-semibold">Node&apos;lar</h2>
       <Table head={["Ad", "Bağlantı", "Pterodactyl ID", "RAM / Disk (MB)", "Ücretsiz", "Sipariş", ""]}>
         {nodeRows.map((n) => (
           <tr key={n.id}>

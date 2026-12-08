@@ -58,8 +58,8 @@ export default async function MarketItem({ params, searchParams }: { params: Pro
           <div className="mt-8 grid gap-8 md:grid-cols-[minmax(0,1fr)_340px]">
             <div>
               <span className="rounded-lg bg-surface-2 px-2.5 py-1 text-[13px] font-medium text-muted">{MARKET_CATEGORIES[item.category] ?? item.category}</span>
-              <h1 className="mt-4 text-[32px] font-bold leading-tight tracking-tight sm:text-[40px]">{item.title}</h1>
-              <p className="mt-2 text-[15px] text-muted">
+              <h1 className="mt-4 text-[28px] font-bold leading-tight tracking-tight sm:text-[40px]">{item.title}</h1>
+              <p className="mt-2 text-[14px] text-muted">
                 {seller ?? "Satıcı"} tarafından · {item.sales} satış
               </p>
               <div className="mt-8 whitespace-pre-wrap text-[16px] leading-relaxed text-foreground/85">{item.description}</div>
@@ -71,27 +71,27 @@ export default async function MarketItem({ params, searchParams }: { params: Pro
                 </p>
               )}
               <div>
-                <p className="text-[34px] font-bold leading-none tracking-tight">{price === 0 ? "Ücretsiz" : <Money usd={price} />}</p>
+                <p className="text-[28px] font-bold leading-none tracking-tight">{price === 0 ? "Ücretsiz" : <Money usd={price} />}</p>
                 <p className="mt-2 flex items-center gap-2 text-sm text-muted">
                   <Icon name="file" className="h-4 w-4" /> {item.fileName} · {fmtSize(item.fileSize)}
                 </p>
               </div>
               {!user ? (
-                <Link href={`/giris?next=/pazar/${item.slug}`} className="btn-mc w-full !py-3">Satın almak için giriş yap</Link>
+                <Link href={`/giris?next=/pazar/${item.slug}`} className="btn-mc w-full !h-10">Satın almak için giriş yap</Link>
               ) : owned ? (
-                <a href={`/api/market/${item.id}/download`} className="btn-mc w-full !py-3"><Icon name="download" /> Dosyayı indir</a>
+                <a href={`/api/market/${item.id}/download`} className="btn-mc w-full !h-10"><Icon name="download" /> Dosyayı indir</a>
               ) : price === 0 ? (
-                <ActionForm action={buyItem} submit="Ücretsiz al" buttonClass="btn-mc w-full !py-3">
+                <ActionForm action={buyItem} submit="Ücretsiz al" buttonClass="btn-mc w-full !h-10">
                   <input type="hidden" name="itemId" value={item.id} />
                 </ActionForm>
               ) : (
                 <div className="space-y-3">
                   {cardPay && (
-                    <ActionForm action={buyItemCard} submit="Kartla satın al" buttonClass="btn-mc w-full !py-3">
+                    <ActionForm action={buyItemCard} submit="Kartla satın al" buttonClass="btn-mc w-full !h-10">
                       <input type="hidden" name="itemId" value={item.id} />
                     </ActionForm>
                   )}
-                  <ActionForm action={buyItem} submit="Bakiye ile satın al" buttonClass={(cardPay ? "btn-mc-ghost" : "btn-mc") + " w-full !py-3"}>
+                  <ActionForm action={buyItem} submit="Bakiye ile satın al" buttonClass={(cardPay ? "btn-mc-ghost" : "btn-mc") + " w-full !h-10"}>
                     <input type="hidden" name="itemId" value={item.id} />
                   </ActionForm>
                   <p className="text-center text-sm text-muted">

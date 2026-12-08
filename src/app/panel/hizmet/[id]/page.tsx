@@ -30,17 +30,17 @@ const CATEGORY: Record<string, [string, string, IconName | null]> = {
 function Header({ service, product, address }: { service: Service; product: Product; address?: string }) {
   const [label, thumb, icon] = CATEGORY[product.category] ?? ["Hizmet", "bg-surface-2", "server"];
   return (
-    <div className="mb-6">
-      <Link href="/panel" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
-        <Icon name="arrow" className="h-4 w-4 rotate-180" /> Hizmetlerim
+    <div className="mb-5">
+      <Link href="/panel" className="inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-foreground">
+        <Icon name="arrow" className="h-3.5 w-3.5 rotate-180" /> Hizmetlerim
       </Link>
-      <div className="mt-4 flex flex-wrap items-center gap-4">
-        <span className={"relative h-14 w-14 shrink-0 rounded-2xl " + thumb}>
-          {icon && <Icon name={icon} className="absolute inset-0 m-auto h-6 w-6 text-white/90" />}
+      <div className="mt-3 flex items-center gap-3.5">
+        <span className={"relative h-11 w-11 shrink-0 rounded-xl " + thumb}>
+          {icon && <Icon name={icon} className="absolute inset-0 m-auto h-5 w-5 text-white/90" />}
         </span>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[28px] font-bold tracking-tight">{service.listingTitle || product.name}</h1>
-          <p className="mt-0.5 truncate text-[15px] text-muted">
+          <h1 className="truncate text-[28px] font-semibold leading-tight tracking-tight">{service.listingTitle || product.name}</h1>
+          <p className="mt-0.5 truncate text-[14px] text-muted">
             {label} · {product.name}
             {service.domain ? ` · ${service.domain}` : ""}
             {address ? ` · ${address}` : ""}
@@ -54,14 +54,9 @@ function Header({ service, product, address }: { service: Service; product: Prod
 
 function Fact({ icon, label, children }: { icon: IconName; label: string; children: ReactNode }) {
   return (
-    <div className="card-mc flex items-center gap-3.5 px-5 py-4">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-muted">
-        <Icon name={icon} className="h-[18px] w-[18px]" />
-      </span>
-      <div className="min-w-0">
-        <p className="text-[13px] text-muted">{label}</p>
-        <p className="truncate text-[15px] font-semibold">{children}</p>
-      </div>
+    <div data-icon={icon} className="min-w-0 bg-surface px-4 py-3">
+      <p className="text-[12px] text-faint">{label}</p>
+      <p className="mt-0.5 truncate text-[14px] font-medium">{children}</p>
     </div>
   );
 }
@@ -70,8 +65,8 @@ function Facts({ service, product, address }: { service: Service; product: Produ
   const specs = product.specs as { memory?: number; disk?: number; cpu?: number };
   const cycle = service.billingCycle;
   return (
-    <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {address && <Fact icon="globe" label="Bağlantı adresi"><span className="font-mono text-[14px]">{address}</span></Fact>}
+    <div className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-border bg-border xl:grid-cols-4">
+      {address && <Fact icon="globe" label="Bağlantı adresi"><span className="font-mono text-[13px]">{address}</span></Fact>}
       {specs.memory ? (
         <Fact icon="server" label="Kaynaklar">
           {specs.memory / 1024} GB RAM · {(specs.disk ?? 0) / 1024} GB disk
@@ -107,7 +102,7 @@ function BillingCard({ service, product }: { service: Service; product: Product 
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="max-w-xl text-[15px] leading-relaxed text-muted">
+          <p className="max-w-xl text-[14px] leading-relaxed text-muted">
             Aboneliğin {fmtDate(service.nextDueAt)} tarihinde kayıtlı ödeme yönteminle otomatik yenilenir. İptal edersen hizmet ödediğin dönemin
             sonuna kadar çalışmaya devam eder.
           </p>
@@ -156,8 +151,8 @@ export default async function ServicePage({
           <span className="grid h-14 w-14 place-items-center rounded-2xl bg-surface-2 text-muted">
             <Icon name={icon} className="h-6 w-6" />
           </span>
-          <h2 className="mt-5 text-xl font-bold">{title}</h2>
-          <p className="mt-2 max-w-lg text-[15px] leading-relaxed text-muted">{body}</p>
+          <h2 className="mt-5 text-[16px] font-semibold">{title}</h2>
+          <p className="mt-2 max-w-lg text-[14px] leading-relaxed text-muted">{body}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             {(service.status === "suspended" || service.status === "pending") && (
               <Link href="/panel/faturalar" className="btn-mc">Faturalara git</Link>
@@ -179,7 +174,7 @@ export default async function ServicePage({
           <Facts service={service} product={product} />
         </div>
         <Card title="AFK bot paneli" icon="bot">
-          <p className="max-w-xl text-[15px] leading-relaxed text-muted">
+          <p className="max-w-xl text-[14px] leading-relaxed text-muted">
             Planın aktif. Botlarını AFK panelinden yönetirsin, aynı Hova Nodes hesabınla otomatik giriş yapılır.
           </p>
           <a href={url + "/dashboard"} className="btn-mc mt-5">
@@ -207,21 +202,21 @@ export default async function ServicePage({
             <>
               <dl className="grid gap-3 sm:grid-cols-2">
                 {[
-                  ["Panel adresi", <a key="u" href={cred.panelUrl} target="_blank" rel="noreferrer" className="text-link hover:underline">{cred.panelUrl}</a>],
+                  ["Panel adresi", <a key="u" href={cred.panelUrl} target="_blank" rel="noreferrer" className="text-accent hover:underline">{cred.panelUrl}</a>],
                   ["Kullanıcı adı", <span key="l" className="font-mono">{cred.login}</span>],
                   ["Şifre", <span key="p" className="font-mono">{cred.password}</span>],
                   ["FTP kullanıcı adı", <span key="f" className="font-mono">{cred.ftpLogin}</span>],
                 ].map(([k, v]) => (
                   <div key={k as string} className="rounded-2xl bg-panel px-4 py-3.5">
                     <dt className="text-[13px] text-muted">{k}</dt>
-                    <dd className="mt-1 truncate text-[15px]">{v}</dd>
+                    <dd className="mt-1 truncate text-[14px]">{v}</dd>
                   </div>
                 ))}
               </dl>
               <p className="mt-4 text-sm text-muted">İlk girişten sonra şifreni Plesk üzerinden değiştirmeni öneririz.</p>
             </>
           ) : (
-            <p className="text-[15px] text-muted">Giriş bilgilerin hazırlanıyor. Birkaç dakika içinde burada görünecek.</p>
+            <p className="text-[14px] text-muted">Giriş bilgilerin hazırlanıyor. Birkaç dakika içinde burada görünecek.</p>
           )}
         </Card>
         <BillingCard service={service} product={product} />
@@ -247,7 +242,7 @@ export default async function ServicePage({
     ...(isMc ? ([["eklentiler", "Eklentiler", "box"]] as [string, string, IconName][]) : []),
     ["yazilim", isMc ? "Yazılım ve sürüm" : "Başlangıç", "gear"],
     ["veritabanlari", "Veritabanları", "list"],
-    ["gorevler", "Zamanlanmış görevler", "calendar"],
+    ["gorevler", "Görevler", "calendar"],
     ["yedekler", "Yedekler", "download"],
     ["ag", "Ağ", "plug"],
     ["kullanicilar", "Kullanıcılar", "users"],
@@ -258,27 +253,19 @@ export default async function ServicePage({
   const ctx: TabCtx | null = c ? { cfg: c.cfg, identifier: c.identifier, service, product, isMc } : null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
         <Header service={service} product={product} address={address} />
         <Facts service={service} product={product} address={address} />
       </div>
-      <nav className="flex flex-wrap gap-1 rounded-2xl border border-border bg-panel p-1.5" aria-label="Sunucu paneli">
-        {tabs.map(([k, label, icon]) => (
-          <Link
-            key={k}
-            href={`?tab=${k}`}
-            className={
-              "flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition " +
-              (active === k ? "bg-surface-2 text-foreground shadow-sm" : "text-muted hover:bg-surface hover:text-foreground")
-            }
-            aria-current={active === k ? "page" : undefined}
-          >
-            <Icon name={icon} className="h-4 w-4" />
+      <nav className="tab-strip" aria-label="Sunucu paneli">
+        {tabs.map(([k, label]) => (
+          <Link key={k} href={`?tab=${k}`} scroll={false} aria-current={active === k ? "page" : undefined}>
             {label}
           </Link>
         ))}
       </nav>
+      <div className="min-h-[520px]">
       {!ctx ? (
         <Alert tone="red">Sunucu paneline şu an bağlanılamıyor. Ekibimiz bilgilendirildi.</Alert>
       ) : active === "dosyalar" ? (
@@ -304,6 +291,7 @@ export default async function ServicePage({
       ) : (
         <ConsoleTab c={ctx} />
       )}
+      </div>
     </div>
   );
 }

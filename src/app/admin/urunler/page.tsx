@@ -60,7 +60,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       </PageTitle>
 
       {!polarReady && (
-        <div className="card-mc flex items-center gap-4 p-5 text-[15px]">
+        <div className="card-mc flex items-center gap-4 p-5 text-[14px]">
           <Icon name="alert" className="h-5 w-5 shrink-0 text-gold" />
           <p className="flex-1 text-muted">Polar erişim anahtarı girilmemiş. Ürünleri Polar&apos;a otomatik göndermek için önce Ayarlar &gt; Polar ödeme bölümünü doldur.</p>
           <Link href="/admin/ayarlar" className="btn-xs">Ayarlara git</Link>
@@ -68,7 +68,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       )}
 
       {multiOff && (
-        <div className="card-mc flex flex-wrap items-center gap-4 p-5 text-[15px]">
+        <div className="card-mc flex flex-wrap items-center gap-4 p-5 text-[14px]">
           <Icon name="alert" className="h-5 w-5 shrink-0 text-redstone" />
           <p className="min-w-0 flex-1 text-muted">
             <span className="font-semibold text-foreground">Polar&apos;da çoklu abonelik kapalı.</span> Bir müşteri ikinci sunucusunu alırken &quot;You already have an active subscription&quot; hatası alır.
@@ -106,9 +106,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                     <span className="flex items-center justify-between text-sm font-semibold">
                       {CYCLES[c].label}
                       {current?.polarProductIds?.[c] ? (
-                        <span className="text-[11px] font-semibold text-accent">Polar&apos;da var</span>
+                        <span className="text-[12px] font-semibold text-accent">Polar&apos;da var</span>
                       ) : (
-                        <span className="text-[11px] text-faint">Polar&apos;da yok</span>
+                        <span className="text-[12px] text-faint">Polar&apos;da yok</span>
                       )}
                     </span>
                     <span className="mt-2 flex items-center gap-2">
@@ -136,7 +136,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             <div className="rounded-2xl border border-border bg-panel p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-semibold">Seçilebilir yazılımlar</p>
-                <Link href="/admin/yazilimlar" className="text-xs text-link hover:underline">Yazılımları yönet</Link>
+                <Link href="/admin/yazilimlar" className="text-xs text-accent hover:underline">Yazılımları yönet</Link>
               </div>
               <p className="mt-1 text-xs text-muted">Müşteri sipariş verirken bunlardan birini seçer. Hiçbirini işaretlemezsen bu türdeki tüm açık yazılımlar sunulur.</p>
               {softwareRows.length === 0 ? (
@@ -148,7 +148,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                       <label key={w.id} className="flex items-center gap-2.5 rounded-xl border border-border px-3 py-2 text-sm has-[:checked]:border-accent">
                         <input type="checkbox" name="software" value={w.id} defaultChecked={chosenSw.has(w.id)} className="accent-[#4fd1a1]" />
                         <span className="min-w-0 flex-1 truncate">{w.name}</span>
-                        <span className="text-[11px] text-faint">{w.category === "minecraft" ? "MC" : "Bot"}{!w.enabled && " · kapalı"}</span>
+                        <span className="text-[12px] text-faint">{w.category === "minecraft" ? "MC" : "Bot"}{!w.enabled && " · kapalı"}</span>
                       </label>
                     ))}
                   </div>
@@ -198,17 +198,17 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             const synced = priced.filter((c) => p.polarProductIds?.[c]).length;
             return (
               <li key={p.id} className="row-item">
-                <span className={thumb + " h-11 w-11 shrink-0 rounded-xl"} />
+                <span className={thumb + " h-9 w-9 shrink-0 rounded-lg"} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-semibold">
+                  <p className="truncate text-[14px] font-semibold">
                     {p.name} {!p.visible && <span className="ml-1 text-xs font-normal text-faint">gizli</span>}
                   </p>
                   <p className="truncate text-[13px] text-muted">
                     {label} · <span className="font-mono">{p.slug}</span>
                   </p>
                 </div>
-                <span className="hidden w-28 text-right text-[15px] font-semibold tabular-nums sm:block">
-                  {p.isFree ? "Ücretsiz" : p.pricesUsd.monthly ? `${formatUsd(p.pricesUsd.monthly)}/ay` : "-"}
+                <span className="hidden w-28 text-right text-[14px] font-semibold tabular-nums sm:block">
+                  {p.isFree ? "Ücretsiz" : p.pricesUsd.monthly ? `${formatUsd(p.pricesUsd.monthly)} /ay` : "-"}
                 </span>
                 <span className="hidden w-32 text-right text-[13px] md:block">
                   {p.isFree ? (

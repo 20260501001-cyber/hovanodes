@@ -21,7 +21,7 @@ export default async function AdminTickets() {
       <Table head={["Konu", "Müşteri", "Departman", "Öncelik", "Durum", "Güncelleme"]}>
         {rows.map(({ t, email }) => (
           <tr key={t.id}>
-            <Td><Link href={`/admin/destek/${t.id}`} className="font-semibold text-link hover:underline">{t.subject}</Link></Td>
+            <Td><Link href={`/admin/destek/${t.id}`} className="font-semibold text-accent hover:underline">{t.subject}</Link></Td>
             <Td className="text-xs">{email}</Td>
             <Td>{t.department}</Td>
             <Td>{t.priority}</Td>

@@ -23,7 +23,7 @@ export function LegalNav() {
             key={href}
             href={href}
             className={
-              "flex shrink-0 items-center gap-3 rounded-xl px-3.5 py-2.5 text-[15px] transition " +
+              "flex shrink-0 items-center gap-3 rounded-xl px-3.5 py-2.5 text-[14px] transition " +
               (on ? "bg-surface-2 font-semibold text-foreground" : "text-muted hover:bg-surface hover:text-foreground")
             }
           >

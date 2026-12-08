@@ -28,7 +28,7 @@ export default async function RegisterPage() {
           </li>
         ))}
       </ol>
-      <ActionForm action={register} submit="Hesabımı oluştur" buttonClass="btn-mc w-full !py-3 !text-[15px]" className="space-y-5">
+      <ActionForm action={register} submit="Hesabımı oluştur" buttonClass="btn-mc w-full !h-10 !text-[14px]" className="space-y-5">
         <Field label="Ad soyad">
           <Input name="name" required autoComplete="name" placeholder="Adın ve soyadın" />
         </Field>

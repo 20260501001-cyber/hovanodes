@@ -3,23 +3,22 @@ import type { ComponentProps, ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
 
 /* ---------- Tasarım dili ----------
-   Zemin #050505, panel #0c0c0d, yüzey #121214 / #18181b, kenar #1f1f23.
-   Tek yazı ailesi (Plus Jakarta Sans). Vurgu zümrüt, bağlantı mavi, uyarı altın, hata kırmızı.
-   Kartlar 20px köşe, düz yüzey, ince kenar. Gradyan ve parıltı yok. */
+   Ayrıntı globals.css başındaki notta. Input/select 38px sabit yükseklik, kart 14px köşe,
+   tek vurgu (zümrüt), durumlar tek rozet stilinde. */
 
 export const inputCls =
-  "w-full rounded-xl border border-border bg-background/60 px-3.5 py-2.5 text-[15px] placeholder:text-faint outline-none transition focus:border-border-2 focus:bg-background";
+  "w-full min-h-[38px] rounded-xl border border-border-2 bg-background px-3 py-2 text-[14px] placeholder:text-faint outline-none transition focus:border-accent/50";
 export const btnPrimary = "btn-mc";
 export const btnGhost = "btn-mc-ghost";
 export const btnDanger =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-redstone/30 bg-redstone/10 px-4 py-2.5 text-sm font-semibold text-redstone transition hover:bg-redstone/15";
+  "inline-flex h-[38px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-redstone/35 bg-transparent px-4 text-[14px] font-semibold text-redstone transition hover:bg-redstone/10";
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block space-y-1.5">
-      <span className="block text-sm font-medium text-foreground/90">{label}</span>
+      <span className="block text-[13px] font-medium text-muted">{label}</span>
       {children}
-      {hint && <span className="block text-xs leading-relaxed text-muted">{hint}</span>}
+      {hint && <span className="block text-[12px] leading-relaxed text-faint">{hint}</span>}
     </label>
   );
 }
@@ -54,30 +53,27 @@ export function Card({
   return (
     <section className={"card-mc " + className}>
       {(title || actions) && (
-        <header className="flex items-center justify-between gap-4 px-6 pt-5">
-          <div className="flex min-w-0 items-center gap-3">
-            {icon && <Icon name={icon} className="h-5 w-5 shrink-0 text-muted" />}
-            <div className="min-w-0">
-              {title && <h2 className="truncate text-xl font-bold">{title}</h2>}
-              {description && <p className="mt-0.5 truncate text-sm text-muted">{description}</p>}
-            </div>
+        <header className="flex min-h-[56px] items-center justify-between gap-4 border-b border-border px-5 py-3">
+          <div className="min-w-0">
+            {title && <h2 className="truncate text-[16px] font-semibold">{title}</h2>}
+            {description && <p className="mt-0.5 truncate text-[13px] text-muted">{description}</p>}
           </div>
-          {actions}
+          {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
         </header>
       )}
-      <div className="p-6 pt-5">{children}</div>
+      <div className="p-5">{children}</div>
     </section>
   );
 }
 
 export function PageTitle({ children, actions, description }: { children: ReactNode; actions?: ReactNode; description?: string }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-[40px]">{children}</h1>
-        {description && <p className="mt-2 text-base text-muted sm:text-lg">{description}</p>}
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        <h1 className="text-[28px] font-semibold leading-tight tracking-tight">{children}</h1>
+        {description && <p className="mt-1.5 max-w-3xl text-[14px] text-muted">{description}</p>}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
@@ -119,17 +115,17 @@ export function StatTile({
   const body = (
     <div
       className={
-        "relative h-full overflow-hidden rounded-[20px] border p-6 transition " +
-        (highlight ? "border-transparent bg-[#ececec] text-[#0a0a0a]" : "border-border bg-surface hover:border-border-2")
+        "relative flex h-full min-h-[112px] flex-col rounded-3xl border border-border bg-surface p-5 transition " +
+        (href ? "hover:border-border-2 " : "") +
+        (highlight ? "before:absolute before:inset-x-5 before:top-0 before:h-px before:bg-accent/60" : "")
       }
     >
-      {highlight && <div className="dot-map pointer-events-none absolute inset-0" aria-hidden />}
-      <div className="relative flex items-start justify-between gap-3">
-        <p className={"text-[15px] font-medium " + (highlight ? "text-[#2a2a2a]" : "text-foreground/85")}>{label}</p>
-        {corner ? <span className={"text-sm " + (highlight ? "text-[#555]" : "text-muted")}>{corner}</span> : icon ? <Icon name={icon} className={"h-5 w-5 " + (highlight ? "text-[#555]" : TONES[tone])} /> : null}
+      <div className="flex items-center justify-between gap-3">
+        <p className="truncate text-[13px] font-medium text-muted">{label}</p>
+        {corner ? <span className="truncate text-[12px] text-faint">{corner}</span> : icon ? <Icon name={icon} className={"h-4 w-4 shrink-0 " + TONES[tone]} /> : null}
       </div>
-      <p className="relative mt-2 text-[34px] font-bold leading-tight tracking-tight tabular-nums">{value}</p>
-      {hint && <p className={"relative mt-2 text-[15px] " + (highlight ? "text-[#333]" : "text-muted")}>{hint}</p>}
+      <p className="mt-2 truncate text-[28px] font-semibold leading-tight tracking-tight tabular-nums">{value}</p>
+      {hint && <p className="mt-auto truncate pt-1 text-[13px] text-faint">{hint}</p>}
     </div>
   );
   return href ? <Link href={href} className="block h-full">{body}</Link> : body;
@@ -139,11 +135,11 @@ export function Table({ head, children }: { head: string[]; children: ReactNode 
   return (
     <div className="card-mc overflow-hidden !p-0">
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-[14px]">
-          <thead className="border-b border-border text-[13px] text-muted">
+        <table className="w-full min-w-[640px] text-left text-[14px]">
+          <thead className="border-b border-border bg-panel text-[12px] uppercase tracking-wide text-faint">
             <tr>
               {head.map((h, i) => (
-                <th key={h + i} className="px-5 py-3.5 font-medium">
+                <th key={h + i} className="h-10 whitespace-nowrap px-4 font-medium">
                   {h}
                 </th>
               ))}
@@ -157,7 +153,7 @@ export function Table({ head, children }: { head: string[]; children: ReactNode 
 }
 
 export const Td = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <td className={"px-5 py-3.5 align-middle " + (className ?? "")}>{children}</td>
+  <td className={"h-12 px-4 py-2.5 align-middle " + (className ?? "")}>{children}</td>
 );
 
 const STATUS: Record<string, string> = {
@@ -183,7 +179,7 @@ export function Badge({ status }: { status: string }) {
   const bad = ["failed", "terminated"].includes(status);
   const cls = good ? "text-accent" : bad ? "text-redstone" : warn ? "text-gold" : "text-muted";
   return (
-    <span className={"inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/[0.04] px-2.5 py-1 text-[13px] font-medium " + cls}>
+    <span className={"inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full border border-current/20 px-2.5 text-[12px] font-medium " + cls}>
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
       {STATUS[status] ?? status}
     </span>
@@ -192,19 +188,16 @@ export function Badge({ status }: { status: string }) {
 
 export function Empty({ children, icon = "box" }: { children: ReactNode; icon?: IconName }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border-2 px-6 py-14 text-center text-[15px] text-muted">
-      <span className="grid h-12 w-12 place-items-center rounded-2xl bg-surface-2 text-muted">
-        <Icon name={icon} className="h-5 w-5" />
-      </span>
-      <div>{children}</div>
+    <div data-icon={icon} className="rounded-xl border border-dashed border-border-2 px-6 py-10 text-center text-[14px] text-muted">
+      {children}
     </div>
   );
 }
 
 export function Alert({ tone = "gold", children }: { tone?: keyof typeof TONES; children: ReactNode }) {
   return (
-    <div className={"flex gap-3 rounded-2xl border p-4 text-[15px] " + ALERT[tone]}>
-      <Icon name="alert" className={"mt-0.5 h-5 w-5 shrink-0 " + TONES[tone]} />
+    <div className={"flex items-start gap-3 rounded-xl border px-4 py-3 text-[14px] " + ALERT[tone]}>
+      <Icon name="alert" className={"mt-0.5 h-4 w-4 shrink-0 " + TONES[tone]} />
       <div className="min-w-0 flex-1 text-foreground/90">{children}</div>
     </div>
   );

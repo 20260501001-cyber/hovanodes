@@ -38,7 +38,7 @@ export default async function TrialPage() {
       ) : (
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
           <Card title="Paketini seç" icon="server">
-            <ActionForm action={startTrial} submit={`${hours} saatlik denemeyi başlat`} buttonClass="btn-mc !py-3" className="space-y-6">
+            <ActionForm action={startTrial} submit={`${hours} saatlik denemeyi başlat`} buttonClass="btn-mc !h-10" className="space-y-6">
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {rows.map((p, i) => {
                   const s = p.specs as { memory?: number; cpu?: number; disk?: number };
@@ -50,7 +50,7 @@ export default async function TrialPage() {
                       <input type="radio" name="slug" value={p.slug} defaultChecked={i === 0} className="sr-only" />
                       <span className="flex items-center gap-3">
                         <span className="thumb-grass h-9 w-9 shrink-0 rounded-xl" />
-                        <span className="text-[15px] font-semibold">{p.name}</span>
+                        <span className="text-[14px] font-semibold">{p.name}</span>
                       </span>
                       <span className="mt-3 block text-sm text-muted">
                         {s.memory ? `${s.memory / 1024} GB RAM` : ""}

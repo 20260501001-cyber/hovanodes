@@ -39,14 +39,14 @@ export function OrderForm({
       <section className="card-mc p-6 sm:p-8">
         {cycles.length === 0 || outOfStock ? (
           <div className="py-10 text-center">
-            <p className="text-lg font-semibold">{outOfStock ? "Bu paket şu an stokta yok" : "Bu paket şu an satışta değil"}</p>
-            <p className="mt-2 text-[15px] text-muted">Kısa süre içinde yeniden açılacak. Diğer paketlere göz atabilirsin.</p>
+            <p className="text-[16px] font-semibold">{outOfStock ? "Bu paket şu an stokta yok" : "Bu paket şu an satışta değil"}</p>
+            <p className="mt-2 text-[14px] text-muted">Kısa süre içinde yeniden açılacak. Diğer paketlere göz atabilirsin.</p>
           </div>
         ) : (
-          <ActionForm action={placeOrder} submit={loggedIn ? "Ödemeye geç" : "Giriş yap ve devam et"} buttonClass="btn-mc w-full !py-3 !text-[15px]" className="space-y-7">
+          <ActionForm action={placeOrder} submit={loggedIn ? "Ödemeye geç" : "Giriş yap ve devam et"} buttonClass="btn-mc w-full !h-10 !text-[14px]" className="space-y-7">
             <input type="hidden" name="slug" value={product.slug} />
             <fieldset>
-              <legend className="text-[15px] font-semibold">Ödeme dönemi</legend>
+              <legend className="text-[14px] font-semibold">Ödeme dönemi</legend>
               <p className="mt-1 text-sm text-muted">Uzun dönem seçersen aylık maliyetin düşer. İstediğin zaman iptal edebilirsin.</p>
               <div className="mt-4 grid gap-3 sm:grid-cols-3">
                 {cycles.map((c, i) => {
@@ -61,9 +61,9 @@ export function OrderForm({
                       <input type="radio" name="cycle" value={c} defaultChecked={i === 0} className="peer sr-only" />
                       <span className="flex items-center justify-between">
                         <span className="text-sm font-semibold">{CYCLES[c].label}</span>
-                        {save > 0 && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">%{save} tasarruf</span>}
+                        {save > 0 && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[12px] font-semibold text-accent">%{save} tasarruf</span>}
                       </span>
-                      <span className="mt-2 block text-xl font-bold">{formatUsd(price)}</span>
+                      <span className="mt-2 block text-[16px] font-semibold">{formatUsd(price)}</span>
                       <span className="block text-[13px] text-muted">yaklaşık {formatTry(price, rate)}</span>
                     </label>
                   );
@@ -94,11 +94,11 @@ export function OrderForm({
       <aside className="space-y-4">
         <div className="card-mc p-6">
           <p className="text-sm text-muted">Seçtiğin paket</p>
-          <p className="mt-1 text-xl font-bold">{product.name}</p>
-          {product.description && <p className="mt-2 text-[14.5px] leading-relaxed text-muted">{product.description}</p>}
+          <p className="mt-1 text-[16px] font-semibold">{product.name}</p>
+          {product.description && <p className="mt-2 text-[14px] leading-relaxed text-muted">{product.description}</p>}
           <ul className="mt-5 space-y-2.5 border-t border-border pt-5">
             {specsOf(product).map((s) => (
-              <li key={s} className="flex items-center gap-2.5 text-[15px]">
+              <li key={s} className="flex items-center gap-2.5 text-[14px]">
                 <Icon name="check" className="h-4 w-4 text-accent" /> {s}
               </li>
             ))}

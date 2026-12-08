@@ -37,15 +37,15 @@ export function PackageTabs({ groups }: { groups: Record<string, PlanCard[]> }) 
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-6">
-        <p className="max-w-xl text-[17px] leading-relaxed text-muted">{CAT_NOTE[tab]}</p>
-        <div className="flex gap-1 rounded-2xl border border-border bg-background/50 p-1" role="tablist">
+        <p className="max-w-xl text-[16px] leading-relaxed text-muted">{CAT_NOTE[tab]}</p>
+        <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-border bg-surface p-1" role="tablist">
           {keys.map((k) => (
             <button
               key={k}
               role="tab"
               aria-selected={tab === k}
               onClick={() => setTab(k)}
-              className={"rounded-xl px-4 py-2 text-[15px] font-semibold transition " + (tab === k ? "bg-foreground text-background" : "text-muted hover:text-foreground")}
+              className={"h-8 shrink-0 whitespace-nowrap rounded-lg px-3.5 text-[14px] font-medium transition " + (tab === k ? "bg-surface-2 text-foreground ring-1 ring-border-2" : "text-muted hover:text-foreground")}
             >
               {CAT_LABELS[k]}
             </button>
@@ -60,26 +60,24 @@ export function PackageTabs({ groups }: { groups: Record<string, PlanCard[]> }) 
             <article
               key={p.name}
               className={
-                "relative flex flex-col overflow-hidden rounded-[22px] border p-6 " +
-                (hi ? "border-transparent bg-[#ececec] text-[#0a0a0a]" : "border-border bg-surface")
+                "relative flex flex-col rounded-3xl border bg-surface p-5 " + (hi ? "border-accent/50" : "border-border")
               }
             >
-              {hi && <div className="dot-map pointer-events-none absolute inset-0 opacity-60" aria-hidden />}
               <div className="relative flex items-center justify-between gap-2">
-                <h3 className="text-lg font-bold">{p.name}</h3>
+                <h3 className="text-[16px] font-semibold">{p.name}</h3>
                 {(p.badge || hi) && (
-                  <span className={"shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold " + (hi ? "bg-[#0a0a0a] text-white" : "bg-accent/15 text-accent")}>
+                  <span className={"shrink-0 whitespace-nowrap rounded-full border border-accent/30 px-2 py-0.5 text-[12px] font-medium text-accent"}>
                     {p.badge ?? "Popüler"}
                   </span>
                 )}
               </div>
-              <p className="relative mt-5 text-[34px] font-bold leading-none tracking-tight tabular-nums">
+              <p className="relative mt-4 text-[28px] font-semibold leading-none tracking-tight tabular-nums">
                 {p.priceUsd ? <Money usd={p.priceUsd} /> : "Ücretsiz"}
-                {p.priceUsd ? <span className={"ml-1 text-base font-medium " + (hi ? "text-[#555]" : "text-muted")}>/ ay</span> : null}
+                {p.priceUsd ? <span className="ml-1 text-[14px] font-normal text-faint">/ ay</span> : null}
               </p>
-              <ul className={"relative mt-6 flex-1 divide-y text-[15px] " + (hi ? "divide-black/10" : "divide-border")}>
+              <ul className="relative mt-5 flex-1 divide-y divide-border text-[14px] text-muted">
                 {p.specs.map((s) => (
-                  <li key={s} className="py-2.5">
+                  <li key={s} className="py-2">
                     {s}
                   </li>
                 ))}
@@ -87,8 +85,7 @@ export function PackageTabs({ groups }: { groups: Record<string, PlanCard[]> }) 
               <Link
                 href={p.href}
                 className={
-                  "relative mt-6 inline-flex items-center justify-center rounded-xl px-4 py-3 text-[15px] font-semibold transition " +
-                  (hi ? "bg-[#0a0a0a] text-white hover:bg-black" : "bg-surface-2 text-foreground ring-1 ring-border-2 hover:bg-[#1f1f23]")
+                  "relative mt-5 " + (hi ? "btn-mc" : "btn-mc-ghost")
                 }
               >
                 {p.cta}

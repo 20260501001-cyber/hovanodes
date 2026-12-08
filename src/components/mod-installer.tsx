@@ -58,7 +58,7 @@ export function ModInstaller({ serviceId }: { serviceId: string }) {
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{h.title}</p>
               <p className="line-clamp-2 text-xs text-muted">{h.description}</p>
-              <p className="mt-1 text-[11px] text-muted">{h.downloads.toLocaleString("tr-TR")} indirme</p>
+              <p className="mt-1 text-[12px] text-muted">{h.downloads.toLocaleString("tr-TR")} indirme</p>
             </div>
             <button
               disabled={pending}

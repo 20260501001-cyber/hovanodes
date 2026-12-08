@@ -30,7 +30,7 @@ export default async function AdminTicket({ params }: { params: Promise<{ id: st
       <PageTitle actions={<Badge status={row.t.status} />}>{row.t.subject}</PageTitle>
       <p className="text-sm text-muted">
         {row.email} · {row.t.department} · {row.t.priority}
-        {row.t.serviceId && <> · <Link href={`/panel/hizmet/${row.t.serviceId}`} className="font-semibold text-link hover:underline">İlgili hizmet</Link></>}
+        {row.t.serviceId && <> · <Link href={`/panel/hizmet/${row.t.serviceId}`} className="font-semibold text-accent hover:underline">İlgili hizmet</Link></>}
       </p>
       <TicketThread viewer="staff" messages={messages.map((x) => ({ ...x.m, name: x.name, staff: !!x.staff }))} />
       <Card title="Yanıt">

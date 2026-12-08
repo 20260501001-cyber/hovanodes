@@ -154,18 +154,18 @@ export default async function SoftwarePage({ searchParams }: { searchParams: Pro
 
       <section className="card-mc p-3">
         {rows.length === 0 ? (
-          <p className="p-6 text-center text-[15px] text-muted">
+          <p className="p-6 text-center text-[14px] text-muted">
             Henüz yazılım yok. Aşağıdan Pterodactyl&apos;deki egg&apos;leri tek tıkla ekleyebilir ya da &quot;Elle ekle&quot; ile nest ve egg ID girebilirsin.
           </p>
         ) : (
           <ul className="space-y-1.5">
             {rows.map((r) => (
               <li key={r.id} className="row-item">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-surface-2 text-xs font-semibold text-muted">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface-2 text-xs font-semibold text-muted">
                   {r.name.slice(0, 2).toUpperCase()}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-semibold">
+                  <p className="truncate text-[14px] font-semibold">
                     {r.name} {!r.enabled && <span className="ml-1 text-xs font-normal text-faint">kapalı</span>}
                   </p>
                   <p className="truncate text-[13px] text-muted">
@@ -199,11 +199,11 @@ export default async function SoftwarePage({ searchParams }: { searchParams: Pro
         description={`Panelindeki egg'ler${version ? ` (Pterodactyl ${version === 2 ? "2.x, etiketlere göre" : "1.x, nest'lere göre"})` : ""}. Eklemek istediğine tıkla; ID'ler otomatik gelir.`}
       >
         {!cfg ? (
-          <p className="text-[15px] text-muted">
-            Önce <Link href="/admin/saglayicilar" className="text-link hover:underline">Bağlantılar</Link> sayfasından Pterodactyl panelini ekle.
+          <p className="text-[14px] text-muted">
+            Önce <Link href="/admin/saglayicilar" className="text-accent hover:underline">Bağlantılar</Link> sayfasından Pterodactyl panelini ekle.
           </p>
         ) : pteroError ? (
-          <p className="text-[15px] text-redstone">Egg listesi alınamadı: {pteroError}</p>
+          <p className="text-[14px] text-redstone">Egg listesi alınamadı: {pteroError}</p>
         ) : (
           <div className="space-y-5">
             {nests.map((n) => (
@@ -215,7 +215,7 @@ export default async function SoftwarePage({ searchParams }: { searchParams: Pro
                   {n.eggs.map((e) => (
                     <li key={e.id} className="flex items-center gap-3 rounded-2xl border border-border bg-panel px-4 py-2.5">
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px] font-medium">{e.name}</span>
+                        <span className="block truncate text-[14px] font-medium">{e.name}</span>
                         <span className="text-xs text-faint">egg {e.id}</span>
                       </span>
                       {added.has(e.id) ? (

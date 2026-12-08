@@ -27,7 +27,7 @@ export default async function TicketsPage() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section className="card-mc p-3">
           <div className="flex items-center justify-between px-3 pb-3 pt-2">
-            <p className="text-lg font-bold">Taleplerim</p>
+            <p className="text-[16px] font-semibold">Taleplerim</p>
             <span className="text-sm text-muted">{open} açık · {rows.length} toplam</span>
           </div>
           {rows.length === 0 ? (
@@ -37,11 +37,11 @@ export default async function TicketsPage() {
               {rows.map((t) => (
                 <li key={t.id}>
                   <Link href={`/panel/destek/${t.id}`} className="row-item">
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-surface-2 text-muted">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface-2 text-muted">
                       <Icon name="ticket" className="h-[18px] w-[18px]" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] font-semibold">{t.subject}</span>
+                      <span className="block truncate text-[14px] font-semibold">{t.subject}</span>
                       <span className="block truncate text-[13px] text-muted">
                         {DEPT[t.department] ?? "Genel"} · son güncelleme {fmtDate(t.updatedAt)}
                       </span>
@@ -55,13 +55,13 @@ export default async function TicketsPage() {
           )}
         </section>
         <aside className="space-y-4">
-          <div className="card-mc p-6 text-[15px]">
+          <div className="card-mc p-6 text-[14px]">
             <p className="font-semibold">Yanıt süresi</p>
             <p className="mt-1.5 leading-relaxed text-muted">Talepleri geliş sırasına göre yanıtlıyoruz. Yanıt geldiğinde e-posta ve panel bildirimi alırsın.</p>
           </div>
           {discord && (
             <a href={discord} target="_blank" rel="noreferrer" className="card-mc flex items-center gap-3.5 p-6 transition hover:border-border-2">
-              <span className="thumb-bot relative h-11 w-11 shrink-0 rounded-xl">
+              <span className="thumb-bot relative h-9 w-9 shrink-0 rounded-lg">
                 <Icon name="users" className="absolute inset-0 m-auto h-5 w-5 text-white/90" />
               </span>
               <span className="min-w-0 flex-1">

@@ -34,7 +34,7 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
         {rows.map(({ s, p, email, node }) => (
           <tr key={s.id}>
             <Td>
-              <Link href={`/panel/hizmet/${s.id}`} className="font-semibold text-link hover:underline">{p.name}</Link>
+              <Link href={`/panel/hizmet/${s.id}`} className="font-semibold text-accent hover:underline">{p.name}</Link>
               <p className="text-xs text-muted">{s.domain ?? s.externalIdentifier ?? ""}</p>
             </Td>
             <Td className="text-xs">{email}</Td>

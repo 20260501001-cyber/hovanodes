@@ -26,7 +26,7 @@ export default async function NewTicketPage() {
       <PageTitle description="Sorunu ne kadar net anlatırsan o kadar hızlı çözeriz.">Yeni destek talebi</PageTitle>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card>
-          <ActionForm action={createTicket} submit="Talebi gönder" buttonClass="btn-mc !py-3" className="space-y-5">
+          <ActionForm action={createTicket} submit="Talebi gönder" buttonClass="btn-mc !h-10" className="space-y-5">
             <Field label="Konu">
               <Input name="subject" required placeholder="Örnek: Sunucum açılırken hata veriyor" maxLength={120} />
             </Field>

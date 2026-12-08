@@ -41,7 +41,7 @@ export function LoginForm({ next }: { next?: string }) {
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-2">
               <Icon name="shield" className="h-[18px] w-[18px]" />
             </span>
-            <div className="text-[14.5px] leading-relaxed">
+            <div className="text-[14px] leading-relaxed">
               <p className="font-semibold">İki adımlı doğrulama</p>
               <p className="text-muted">Doğrulama uygulamandaki (Google Authenticator, Authy vb.) 6 haneli kodu gir.</p>
             </div>
@@ -69,7 +69,7 @@ export function LoginForm({ next }: { next?: string }) {
           <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" /> {state.error}
         </p>
       )}
-      <button type="submit" disabled={pending} className="btn-mc w-full !py-3 !text-[15px]">
+      <button type="submit" disabled={pending} className="btn-mc w-full !h-10 !text-[14px]">
         {pending ? "Kontrol ediliyor..." : need2fa ? "Doğrula ve giriş yap" : "Giriş yap"}
       </button>
       {need2fa && (
