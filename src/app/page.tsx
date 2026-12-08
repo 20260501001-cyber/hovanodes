@@ -188,7 +188,7 @@ export default async function Home() {
               <span className="mr-2 inline-block h-2 w-2 rounded-full bg-accent align-middle" />
               {stats.active >= 10 ? `Şu an ${fmt(stats.active)} sunucu çalışıyor` : "Yeni üyelere kalıcı ücretsiz Minecraft sunucusu"}
             </p>
-            <h1 className="mt-5 text-[42px] font-extrabold leading-[1.05] tracking-tight sm:text-[64px]">
+            <h1 className="mt-5 text-[42px] font-bold leading-[1.05] tracking-tight sm:text-[64px]">
               Minecraft sunucun
               <br />
               30 saniyede hazır.
@@ -245,7 +245,7 @@ export default async function Home() {
         {/* Nasıl çalışır */}
         <section className="mx-auto max-w-7xl px-3 pt-28 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-6">
-            <h2 className="max-w-2xl text-[34px] font-extrabold leading-[1.1] tracking-tight sm:text-[44px]">Kayıttan oyuna üç adım</h2>
+            <h2 className="max-w-2xl text-[34px] font-bold leading-[1.1] tracking-tight sm:text-[44px]">Kayıttan oyuna üç adım</h2>
             <p className="max-w-md text-[17px] leading-relaxed text-muted">Teknik bilgi gerekmiyor. Sunucuyu biz kuruyoruz, sen arkadaşlarına adresi gönderiyorsun.</p>
           </div>
           <ol className="mt-10 grid gap-4 lg:grid-cols-3">
@@ -278,7 +278,7 @@ export default async function Home() {
               <span className="text-sm font-semibold text-muted">Adım 3</span>
               <p className="mt-2 text-xl font-bold">Arkadaşlarını çağır</p>
               <p className="mt-2 text-[15px] leading-relaxed text-muted">Adresi paylaş, oyuna girin. Eklentileri ve ayarları panelden istediğin zaman değiştir.</p>
-              <div className="mt-6 space-y-1.5 rounded-2xl bg-[#08080a] p-4 font-mono text-[12.5px] leading-relaxed text-muted" aria-hidden>
+              <div className="mt-6 space-y-1.5 rounded-2xl bg-[#0d0d10] p-4 font-mono text-[12.5px] leading-relaxed text-muted" aria-hidden>
                 <p>[20:14:02] Done (3.1s)! For help, type &quot;help&quot;</p>
                 <p className="text-foreground/85">[20:14:40] Deniz joined the game</p>
                 <p className="text-foreground/85">[20:15:03] Ece joined the game</p>
@@ -290,7 +290,7 @@ export default async function Home() {
 
         {/* Paketler */}
         <section id="paketler" className="mx-auto max-w-7xl scroll-mt-28 px-3 pt-28 sm:px-6">
-          <h2 className="text-[34px] font-extrabold tracking-tight sm:text-[44px]">Paketler</h2>
+          <h2 className="text-[34px] font-bold tracking-tight sm:text-[44px]">Paketler</h2>
           <div className="mt-4">
             <PackageTabs groups={groups} />
           </div>
@@ -299,7 +299,7 @@ export default async function Home() {
 
         {/* Özellikler */}
         <section className="mx-auto max-w-7xl px-3 pt-28 sm:px-6">
-          <h2 className="max-w-2xl text-[34px] font-extrabold leading-tight tracking-tight sm:text-[44px]">Panelde seni neler bekliyor</h2>
+          <h2 className="max-w-2xl text-[34px] font-bold leading-tight tracking-tight sm:text-[44px]">Panelde seni neler bekliyor</h2>
           <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted">
             Ayrı bir kontrol paneline geçmene gerek yok. Konsol, dosyalar, eklentiler, yedekler ve faturalar aynı yerde.
           </p>
@@ -378,7 +378,7 @@ export default async function Home() {
         <section className="mx-auto max-w-7xl px-3 pt-28 sm:px-6">
           <div className="grid gap-10 lg:grid-cols-[1fr_1.5fr]">
             <div>
-              <h2 className="text-[34px] font-extrabold leading-[1.1] tracking-tight sm:text-[44px]">Sevdiğin yazılımla başla</h2>
+              <h2 className="text-[34px] font-bold leading-[1.1] tracking-tight sm:text-[44px]">Sevdiğin yazılımla başla</h2>
               <p className="mt-4 max-w-md text-[17px] leading-relaxed text-muted">
                 Sunucu yazılımını ve Minecraft sürümünü panelden seçersin. Değiştirmek istediğinde dünyan silinmeden yeniden kurulur. Discord botları için Node.js ve Python hazır.
               </p>
@@ -396,7 +396,7 @@ export default async function Home() {
 
         {/* Farklar */}
         <section className="mx-auto max-w-7xl px-3 pt-28 sm:px-6">
-          <h2 className="text-[34px] font-extrabold tracking-tight sm:text-[44px]">Neden Hova</h2>
+          <h2 className="text-[34px] font-bold tracking-tight sm:text-[44px]">Neden Hova</h2>
           <div className="card-mc mt-8 overflow-hidden">
             <div className="hidden grid-cols-[1fr_1.3fr_1fr] gap-6 border-b border-border px-6 py-4 text-sm text-muted sm:grid">
               <span />
@@ -417,7 +417,7 @@ export default async function Home() {
         {stats.listed.length > 0 && (
           <section className="mx-auto max-w-7xl px-3 pt-28 sm:px-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
-              <h2 className="text-[34px] font-extrabold tracking-tight sm:text-[44px]">Şu an oynanan sunucular</h2>
+              <h2 className="text-[34px] font-bold tracking-tight sm:text-[44px]">Şu an oynanan sunucular</h2>
               <Link href="/sunucular" className="flex items-center gap-1.5 text-[15px] font-medium text-link hover:underline">
                 Tüm liste <Icon name="arrow" className="h-4 w-4" />
               </Link>
@@ -441,7 +441,7 @@ export default async function Home() {
         {/* Sorular */}
         <section id="sss" className="mx-auto grid max-w-7xl scroll-mt-28 gap-10 px-3 pt-28 sm:px-6 lg:grid-cols-[1fr_1.6fr]">
           <div>
-            <h2 className="text-[34px] font-extrabold tracking-tight sm:text-[44px]">Sık sorulanlar</h2>
+            <h2 className="text-[34px] font-bold tracking-tight sm:text-[44px]">Sık sorulanlar</h2>
             <p className="mt-4 text-[17px] leading-relaxed text-muted">Cevabını bulamadığın bir şey olursa panelden destek talebi aç, çoğunlukla aynı gün dönüyoruz.</p>
             <Link href="/panel/destek/yeni" className="btn-mc-ghost mt-6">
               Destek talebi aç
@@ -465,7 +465,7 @@ export default async function Home() {
           <div className="relative overflow-hidden rounded-[28px] bg-[#ececec] px-8 py-14 text-[#0a0a0a] sm:px-14">
             <div className="dot-map pointer-events-none absolute inset-0" aria-hidden />
             <div className="relative max-w-xl">
-              <h2 className="text-[34px] font-extrabold leading-tight tracking-tight sm:text-[44px]">İlk sunucun bizden.</h2>
+              <h2 className="text-[34px] font-bold leading-tight tracking-tight sm:text-[44px]">İlk sunucun bizden.</h2>
               <p className="mt-4 text-[17px] leading-relaxed text-[#333]">
                 Hesap aç, e-postanı onayla, ücretsiz Minecraft sunucun hemen kurulsun. Beğenirsen paketini istediğin zaman büyütürsün.
               </p>

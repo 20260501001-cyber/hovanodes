@@ -45,6 +45,63 @@ export async function createCheckout(p: {
   return { id: data.id, url: data.url };
 }
 
+async function polarFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const c = await cfg();
+  const res = await fetch(`${c.base}${path}`, {
+    ...init,
+    headers: { Authorization: `Bearer ${c.token}`, "Content-Type": "application/json", "Polar-Version": API_VERSION, ...(init.headers ?? {}) },
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`Polar ${init.method ?? "GET"} ${path} hatası ${res.status}: ${text.slice(0, 300)}`);
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+export type PolarProduct = {
+  id: string;
+  name: string;
+  is_archived: boolean;
+  prices: { id: string; amount_type: string; price_amount?: number; is_archived?: boolean }[];
+};
+
+/** Polar'da ürün oluşturur. interval verilirse abonelik, verilmezse tek seferlik ürün olur. Fiyat sent cinsindendir. */
+export function createProduct(p: {
+  name: string;
+  description?: string | null;
+  priceCents: number;
+  interval?: { unit: "month" | "year"; count: number };
+  metadata?: Record<string, string>;
+}) {
+  return polarFetch<PolarProduct>("/v1/products/", {
+    method: "POST",
+    body: JSON.stringify({
+      name: p.name.slice(0, 64),
+      description: p.description || null,
+      visibility: "public",
+      ...(p.interval ? { recurring_interval: p.interval.unit, recurring_interval_count: p.interval.count } : {}),
+      prices: [{ amount_type: "fixed", price_currency: "usd", price_amount: p.priceCents }],
+      metadata: p.metadata ?? {},
+    }),
+  });
+}
+
+export const getProduct = (id: string) => polarFetch<PolarProduct>(`/v1/products/${encodeURIComponent(id)}`);
+
+/** Ürünün adını/açıklamasını günceller. Fiyat değiştiyse yeni fiyat eklenir, eski fiyat arşivlenir (mevcut aboneler eski fiyattan devam eder). */
+export async function updateProduct(id: string, p: { name?: string; description?: string | null; priceCents?: number; archived?: boolean }) {
+  const body: Record<string, unknown> = {};
+  if (p.name) body.name = p.name.slice(0, 64);
+  if (p.description !== undefined) body.description = p.description || null;
+  if (p.archived !== undefined) body.is_archived = p.archived;
+  if (p.priceCents !== undefined) {
+    const cur = await getProduct(id);
+    const active = cur.prices.find((x) => !x.is_archived && x.amount_type === "fixed");
+    if (!active || active.price_amount !== p.priceCents) {
+      body.prices = [{ amount_type: "fixed", price_currency: "usd", price_amount: p.priceCents }];
+    }
+  }
+  return polarFetch<PolarProduct>(`/v1/products/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(body) });
+}
+
 /** Aboneliği dönem sonunda iptal eder (cancel=true) ya da iptali geri alır (cancel=false). */
 export async function setCancelAtPeriodEnd(subscriptionId: string, cancel: boolean) {
   const c = await cfg();

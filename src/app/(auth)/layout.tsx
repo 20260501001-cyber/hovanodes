@@ -52,7 +52,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         </div>
 
         {/* Panel önizlemesi */}
-        <div className="relative mt-10 max-w-md rounded-[22px] bg-[#0c0c0d] p-3 text-foreground shadow-[0_30px_60px_-30px_rgba(0,0,0,.5)]">
+        <div className="relative mt-10 max-w-md rounded-[22px] bg-panel p-3 text-foreground shadow-[0_30px_60px_-30px_rgba(0,0,0,.5)]">
           <div className="flex items-center justify-between px-2 pb-3 pt-1">
             <p className="text-sm font-semibold">Hizmetlerim</p>
             <span className="text-xs text-faint">3 aktif</span>

@@ -6,23 +6,23 @@
    - Vurgu zümrüt yeşili, sadece eylem ve durum için. Bağlantılar açık mavi.
    - Büyük yuvarlak paneller (24-28px), içerde 14-16px köşeler. */
 :root {
-  --background: #050505;
-  --panel: #0c0c0d;
-  --surface: #121214;
-  --surface-2: #18181b;
-  --border: #1f1f23;
-  --border-2: #2a2a2f;
-  --foreground: #f4f4f5;
-  --muted: #9a9aa3;
-  --faint: #6b6b74;
-  --accent: #34d399;
-  --accent-2: #10b981;
+  --background: #0a0a0c;
+  --panel: #111114;
+  --surface: #17171b;
+  --surface-2: #1e1e23;
+  --border: #232329;
+  --border-2: #2f2f37;
+  --foreground: #f3f2ef;
+  --muted: #a4a3ab;
+  --faint: #74737d;
+  --accent: #4fd1a1;
+  --accent-2: #2fb585;
   --accent-3: #047857;
-  --accent-ink: #022c1e;
-  --link: #4f8cff;
-  --gold: #f5b83d;
+  --accent-ink: #052a1d;
+  --link: #78a6ff;
+  --gold: #f2c060;
   --diamond: #52dcd2;
-  --redstone: #f04d4d;
+  --redstone: #ef6a6a;
 }
 
 @theme inline {
@@ -54,29 +54,32 @@ body {
   font-feature-settings: "ss01", "cv11";
 }
 
-h1, h2, h3 { letter-spacing: -0.02em; font-weight: 700; }
+h1, h2, h3 { letter-spacing: -0.025em; font-weight: 700; text-wrap: balance; }
+p { text-wrap: pretty; }
 
-::selection { background: rgb(52 211 153 / 0.3); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+::selection { background: rgb(79 209 161 / 0.28); }
+:focus-visible { outline: 2px solid rgb(79 209 161 / .7); outline-offset: 3px; border-radius: 10px; }
 
 /* Butonlar: düz, net, köşeli değil */
 .btn-mc {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
-  border-radius: 12px; padding: .65rem 1.15rem; font-weight: 600; font-size: .9rem; line-height: 1.2;
-  background: var(--accent); color: #04130d;
-  transition: background .15s, transform .05s;
+  border-radius: 14px; padding: .7rem 1.2rem; font-weight: 600; font-size: .9rem; line-height: 1.2;
+  background: var(--accent); color: #05261a;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 8px 20px -12px rgb(79 209 161 / .55);
+  transition: background .2s, transform .08s, box-shadow .2s;
 }
-.btn-mc:hover { background: #4ade9f; }
+.btn-mc:hover { background: #66dcb0; }
 .btn-mc:active { transform: translateY(1px); }
 .btn-mc:disabled { opacity: .5; }
 
 .btn-mc-ghost {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
-  border-radius: 12px; padding: .65rem 1.15rem; font-weight: 600; font-size: .9rem; line-height: 1.2;
+  border-radius: 14px; padding: .7rem 1.2rem; font-weight: 600; font-size: .9rem; line-height: 1.2;
   background: var(--surface-2); color: var(--foreground); border: 1px solid var(--border-2);
-  transition: border-color .15s, background .15s;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .04);
+  transition: border-color .2s, background .2s;
 }
-.btn-mc-ghost:hover { border-color: #3a3a41; background: #1d1d21; }
+.btn-mc-ghost:hover { border-color: #3b3b44; background: #24242a; }
 .btn-mc-ghost:disabled { opacity: .5; }
 
 /* Kart: düz yüzey + ince kenar */
@@ -84,7 +87,8 @@ h1, h2, h3 { letter-spacing: -0.02em; font-weight: 700; }
   position: relative;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: 22px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .03), 0 24px 48px -36px rgb(0 0 0 / .9);
 }
 .card-mc .card-mc { background: var(--panel); border-radius: 14px; }
 
@@ -92,17 +96,19 @@ h1, h2, h3 { letter-spacing: -0.02em; font-weight: 700; }
 .shell-panel {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 28px;
+  border-radius: 30px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .025);
 }
 
 /* Liste satırı (hizmet, fatura) */
 .row-item {
   display: flex; align-items: center; gap: 14px;
-  padding: 12px 14px; border-radius: 16px;
+  padding: 12px 14px; border-radius: 18px;
   background: var(--surface);
-  transition: background .15s;
+  border: 1px solid transparent;
+  transition: background .2s, border-color .2s;
 }
-.row-item:hover { background: var(--surface-2); }
+.row-item:hover { background: var(--surface-2); border-color: var(--border); }
 
 /* Noktalı dünya haritası süsü (vurgulu özet kartı) */
 .dot-map {
@@ -143,7 +149,7 @@ h1, h2, h3 { letter-spacing: -0.02em; font-weight: 700; }
 main a.underline { text-decoration-color: rgb(255 255 255 / .25); text-underline-offset: 3px; }
 main a.underline:hover { color: var(--accent); }
 
-* { scrollbar-width: thin; scrollbar-color: #2a2a2f transparent; }
+* { scrollbar-width: thin; scrollbar-color: #33333b transparent; }
 
 @media print {
   body { background: #fff; color: #111; }
@@ -184,9 +190,18 @@ main a.underline:hover { color: var(--accent); }
   background: var(--surface-2); color: var(--foreground); border: 1px solid var(--border-2);
   transition: border-color .15s, background .15s;
 }
-.btn-xs:hover { border-color: #3a3a41; background: #1d1d21; }
+.btn-xs:hover { border-color: #3b3b44; background: #24242a; }
 .btn-xs-ok { color: var(--accent); }
 .btn-xs-bad { color: var(--redstone); }
 
 /* Kaydırma çubuğu belirip kaybolunca sayfa yana kaymasın */
 html { scrollbar-gutter: stable; }
+
+/* Yumuşak giriş alanı odağı */
+input:not([type="checkbox"]):not([type="radio"]):focus, textarea:focus, select:focus {
+  box-shadow: 0 0 0 4px rgb(79 209 161 / .1);
+  border-color: rgb(79 209 161 / .45) !important;
+}
+
+/* Sıcak açık vurgu kartı */
+.bg-\[\#ececec\] { background-color: #ecebe6 !important; }

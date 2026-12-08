@@ -2,7 +2,6 @@
 
 import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { db } from "@/db";
 import {
   announcements,
@@ -21,6 +20,7 @@ import { PERMISSIONS, requirePermission, type Permission } from "@/lib/auth";
 import { encrypt } from "@/lib/crypto";
 import { bool, num, str, type FormState } from "@/lib/form";
 import { audit, mailLayout, sendMail } from "@/lib/notify";
+import { syncProductToPolar } from "@/lib/polar-sync";
 import * as ptero from "@/lib/providers/pterodactyl";
 import * as plesk from "@/lib/providers/plesk";
 import { pleskConfig, pteroConfig } from "@/lib/provisioning";
@@ -139,13 +139,18 @@ export async function deleteNode(id: string) {
 export async function saveProduct(_: FormState, fd: FormData): Promise<FormState> {
   const me = await requirePermission("products.manage");
   const id = str(fd, "id");
-  let specs: Record<string, unknown>, pricesUsd: Record<string, number>, polarProductIds: Record<string, string>;
+  let specs: Record<string, unknown>, polarProductIds: Record<string, string>;
   try {
     specs = parseJson(str(fd, "specs"), {});
-    pricesUsd = parseJson(str(fd, "pricesUsd"), {});
-    polarProductIds = parseJson(str(fd, "polarProductIds"), {});
+    polarProductIds = parseJson(str(fd, "polarProductIds") || "{}", {});
   } catch {
-    return { error: "JSON alanlarından biri hatalı." };
+    return { error: "Özellikler (JSON) alanı hatalı. Virgülleri ve tırnakları kontrol et." };
+  }
+  // Fiyatlar artık ayrı kutulardan gelir; boş bırakılan dönem satılmaz.
+  const pricesUsd: Record<string, number> = {};
+  for (const c of ["monthly", "quarterly", "yearly"]) {
+    const v = num(fd, "price_" + c);
+    if (v !== null && v > 0) pricesUsd[c] = Math.round(v * 100) / 100;
   }
   const values = {
     category: str(fd, "category") as "minecraft" | "web_hosting" | "discord_bot" | "afk",
@@ -160,17 +165,50 @@ export async function saveProduct(_: FormState, fd: FormData): Promise<FormState
     visible: bool(fd, "visible"),
     sortOrder: num(fd, "sortOrder") ?? 0,
   };
-  if (!/^[a-z0-9-]+$/.test(values.slug) || !values.name) return { error: "Ad ve geçerli bir kısa ad (slug) girin." };
+  if (!/^[a-z0-9-]+$/.test(values.slug) || !values.name) return { error: "Ad ve geçerli bir kısa ad (yalnızca küçük harf, rakam ve tire) girin." };
+  if (!values.isFree && !Object.keys(pricesUsd).length) return { error: "Ücretli paket için en az bir dönem fiyatı gir." };
+  let productId = id;
   try {
     if (id) await db.update(products).set(values).where(eq(products.id, id));
-    else await db.insert(products).values(values);
+    else [{ id: productId }] = await db.insert(products).values(values).returning({ id: products.id });
   } catch {
-    return { error: "Bu kısa ad kullanılıyor olabilir." };
+    return { error: "Bu kısa ad başka bir üründe kullanılıyor." };
   }
   await audit(me.id, id ? "product.update" : "product.create", values.slug);
   revalidatePath("/admin/urunler");
   revalidatePath("/");
-  redirect("/admin/urunler");
+  if (bool(fd, "syncPolar") && !values.isFree) {
+    try {
+      const r = await syncProductToPolar(productId);
+      return { ok: `Kaydedildi. Polar: ${r.created} ürün oluşturuldu, ${r.updated} güncellendi${r.archived ? `, ${r.archived} arşivlendi` : ""}.` };
+    } catch (e) {
+      console.error("[polar sync]", e);
+      return { error: `Ürün kaydedildi ama Polar'a gönderilemedi: ${(e as Error).message.slice(0, 200)}` };
+    }
+  }
+  return { ok: "Kaydedildi." };
+}
+
+/** Tek ürünü ya da (id boşsa) tüm ücretli ürünleri Polar'a gönderir. */
+export async function syncPolarProducts(_: FormState, fd: FormData): Promise<FormState> {
+  const me = await requirePermission("products.manage");
+  const id = str(fd, "id");
+  const list = id ? [{ id }] : await db.select({ id: products.id }).from(products).where(eq(products.isFree, false));
+  let created = 0,
+    updated = 0;
+  try {
+    for (const p of list) {
+      const r = await syncProductToPolar(p.id);
+      created += r.created;
+      updated += r.updated;
+    }
+  } catch (e) {
+    console.error("[polar sync]", e);
+    return { error: `Polar'a gönderilemedi: ${(e as Error).message.slice(0, 200)}` };
+  }
+  await audit(me.id, "product.polarSync", id || "all", { created, updated });
+  revalidatePath("/admin/urunler");
+  return { ok: `Polar güncel: ${created} ürün oluşturuldu, ${updated} ürün güncellendi.` };
 }
 
 /* ---------- Kullanıcılar ---------- */

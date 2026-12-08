@@ -19,7 +19,7 @@ export function TicketThread({
             {m.staff ? (
               <Image src="/logo.png" alt="" width={36} height={36} className="h-9 w-9 shrink-0 rounded-xl" />
             ) : (
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#38bdf8] to-[#0284c7] text-[13px] font-bold text-white">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#7cc4f0] to-[#3b82c4] text-[13px] font-bold text-white">
                 {initials}
               </span>
             )}

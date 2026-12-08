@@ -83,3 +83,22 @@ export async function adjustBalance(userId: string, amount: number, note: string
     else if (!(await debit(tx, userId, -amount, "admin", note))) throw new Error("Bakiye yetersiz");
   });
 }
+
+/** Kartla (Polar) ödenen pazar yeri satışı: alıcıya ürünü verir, satıcıya komisyon düşülmüş tutarı yazar. Aynı sipariş iki kez işlenmez. */
+export async function recordCardPurchase(buyerId: string, itemId: string, paidUsd: number, orderId: string): Promise<"ok" | "duplicate" | "missing"> {
+  const percent = await getNumber("market.commissionPercent");
+  return db.transaction(async (tx) => {
+    const [item] = await tx.select().from(marketItems).where(eq(marketItems.id, itemId));
+    if (!item) return "missing";
+    const inserted = await tx
+      .insert(marketPurchases)
+      .values({ itemId, buyerId, priceUsd: money(paidUsd), commissionUsd: money(splitCommission(paidUsd, percent).commission) })
+      .onConflictDoNothing()
+      .returning({ id: marketPurchases.id });
+    if (!inserted.length) return "duplicate";
+    const { seller } = splitCommission(paidUsd, percent);
+    if (seller > 0) await credit(tx, item.sellerId, seller, "sale", `Satış (kart): ${item.title}`, orderId);
+    await tx.update(marketItems).set({ sales: sql`${marketItems.sales} + 1` }).where(eq(marketItems.id, itemId));
+    return "ok";
+  });
+}

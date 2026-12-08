@@ -10,7 +10,9 @@ import { db } from "@/db";
 import { marketItems, marketPurchases, users } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { fmtSize, MARKET_CATEGORIES } from "@/lib/market";
-import { buyItem } from "../actions";
+import { Icon } from "@/components/icons";
+import { hasSetting } from "@/lib/settings";
+import { buyItem, buyItemCard } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -28,8 +30,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return row ? { title: row.item.title, description: row.item.description.slice(0, 160) } : {};
 }
 
-export default async function MarketItem({ params }: { params: Promise<{ slug: string }> }) {
+export default async function MarketItem({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ odeme?: string }> }) {
   const row = await load((await params).slug);
+  const { odeme } = await searchParams;
+  const cardPay = await hasSetting("polar.accessToken");
   if (!row) notFound();
   const { item, seller } = row;
   const user = await getCurrentUser();
@@ -46,36 +50,61 @@ export default async function MarketItem({ params }: { params: Promise<{ slug: s
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid w-full max-w-5xl flex-1 gap-8 px-6 py-14 md:grid-cols-[1fr_320px]">
-        <div>
-          <Link href="/pazar" className="text-sm text-muted hover:text-foreground">← Pazar yeri</Link>
-          <p className="mt-6 text-[15px] font-medium text-muted">
-            {MARKET_CATEGORIES[item.category] ?? item.category}
-          </p>
-          <h1 className="mt-2 text-3xl">{item.title}</h1>
-          <p className="mt-2 text-sm text-muted">Satıcı: {seller} · {item.sales} satış</p>
-          <div className="mt-6 whitespace-pre-wrap leading-relaxed text-foreground/90">{item.description}</div>
-        </div>
-        <aside className="card-mc h-fit space-y-4 p-6">
-          <p className="text-3xl font-bold">{price === 0 ? "Ücretsiz" : <Money usd={price} />}</p>
-          <p className="text-sm text-muted">{item.fileName} · {fmtSize(item.fileSize)}</p>
-          {!user ? (
-            <Link href={`/giris?next=/pazar/${item.slug}`} className="btn-mc w-full">Satın almak için giriş yap</Link>
-          ) : owned ? (
-            <a href={`/api/market/${item.id}/download`} className="btn-mc w-full">İndir</a>
-          ) : (
-            <>
-              <p className="text-sm text-muted">
-                Bakiyen: <Money usd={Number(user.balanceUsd)} />{" "}
-                <Link href="/panel/bakiye" className="text-accent underline">yükle</Link>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-4">
+        <section className="shell-panel px-6 py-10 sm:px-12 sm:py-12">
+          <Link href="/pazar" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
+            <Icon name="arrow" className="h-4 w-4 rotate-180" /> Pazar yeri
+          </Link>
+          <div className="mt-8 grid gap-8 md:grid-cols-[minmax(0,1fr)_340px]">
+            <div>
+              <span className="rounded-lg bg-surface-2 px-2.5 py-1 text-[13px] font-medium text-muted">{MARKET_CATEGORIES[item.category] ?? item.category}</span>
+              <h1 className="mt-4 text-[32px] font-bold leading-tight tracking-tight sm:text-[40px]">{item.title}</h1>
+              <p className="mt-2 text-[15px] text-muted">
+                {seller ?? "Satıcı"} tarafından · {item.sales} satış
               </p>
-              <ActionForm action={buyItem} submit={price === 0 ? "Ücretsiz al" : "Bakiye ile satın al"} buttonClass="btn-mc w-full">
-                <input type="hidden" name="itemId" value={item.id} />
-              </ActionForm>
-            </>
-          )}
-          <p className="text-xs text-muted">Dijital ürünlerde indirme sonrası iade yapılmaz. Sorun olursa destek talebi aç.</p>
-        </aside>
+              <div className="mt-8 whitespace-pre-wrap text-[16px] leading-relaxed text-foreground/85">{item.description}</div>
+            </div>
+            <aside className="card-mc h-fit space-y-5 p-6">
+              {odeme === "tamam" && (
+                <p className="rounded-xl border border-accent/25 bg-accent/[0.07] px-3.5 py-2.5 text-sm text-accent">
+                  Ödemen alındı. Onaylandığında indirme düğmesi burada açılır; sayfayı birkaç saniye sonra yenile.
+                </p>
+              )}
+              <div>
+                <p className="text-[34px] font-bold leading-none tracking-tight">{price === 0 ? "Ücretsiz" : <Money usd={price} />}</p>
+                <p className="mt-2 flex items-center gap-2 text-sm text-muted">
+                  <Icon name="file" className="h-4 w-4" /> {item.fileName} · {fmtSize(item.fileSize)}
+                </p>
+              </div>
+              {!user ? (
+                <Link href={`/giris?next=/pazar/${item.slug}`} className="btn-mc w-full !py-3">Satın almak için giriş yap</Link>
+              ) : owned ? (
+                <a href={`/api/market/${item.id}/download`} className="btn-mc w-full !py-3"><Icon name="download" /> Dosyayı indir</a>
+              ) : price === 0 ? (
+                <ActionForm action={buyItem} submit="Ücretsiz al" buttonClass="btn-mc w-full !py-3">
+                  <input type="hidden" name="itemId" value={item.id} />
+                </ActionForm>
+              ) : (
+                <div className="space-y-3">
+                  {cardPay && (
+                    <ActionForm action={buyItemCard} submit="Kartla satın al" buttonClass="btn-mc w-full !py-3">
+                      <input type="hidden" name="itemId" value={item.id} />
+                    </ActionForm>
+                  )}
+                  <ActionForm action={buyItem} submit="Bakiye ile satın al" buttonClass={(cardPay ? "btn-mc-ghost" : "btn-mc") + " w-full !py-3"}>
+                    <input type="hidden" name="itemId" value={item.id} />
+                  </ActionForm>
+                  <p className="text-center text-sm text-muted">
+                    Bakiyen: <Money usd={Number(user.balanceUsd)} />
+                  </p>
+                </div>
+              )}
+              <p className="border-t border-border pt-4 text-xs leading-relaxed text-muted">
+                Dijital ürünlerde indirme sonrası iade yapılmaz. Dosya açıklamadakiyle uyuşmazsa destek talebi aç, inceleyelim.
+              </p>
+            </aside>
+          </div>
+        </section>
       </main>
       <SiteFooter />
     </>

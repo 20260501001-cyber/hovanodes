@@ -423,7 +423,7 @@ export default async function ServicePage({
           <ActionForm action={saveListing} submit="Kaydet" className="space-y-5">
             <input type="hidden" name="serviceId" value={service.id} />
             <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-border bg-panel px-4 py-3.5 text-[15px]">
-              <input type="checkbox" name="listed" defaultChecked={service.listed} className="h-4 w-4 accent-[#34d399]" />
+              <input type="checkbox" name="listed" defaultChecked={service.listed} className="h-4 w-4 accent-[#4fd1a1]" />
               Sunucumu herkese açık listede göster
             </label>
             <div className="grid gap-4 sm:grid-cols-2">

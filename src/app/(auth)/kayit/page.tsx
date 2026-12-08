@@ -39,7 +39,7 @@ export default async function RegisterPage() {
           <PasswordInput name="password" required minLength={8} autoComplete="new-password" placeholder="••••••••" />
         </Field>
         <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border bg-surface/60 p-4 text-sm leading-relaxed text-muted">
-          <input type="checkbox" name="terms" required className="mt-0.5 h-4 w-4 shrink-0 accent-[#34d399]" />
+          <input type="checkbox" name="terms" required className="mt-0.5 h-4 w-4 shrink-0 accent-[#4fd1a1]" />
           <span>
             <Link href="/kullanim-sartlari" className="text-foreground underline underline-offset-2">Kullanım şartlarını</Link> okudum ve kabul ediyorum.
             Kişisel verilerimin <Link href="/gizlilik" className="text-foreground underline underline-offset-2">gizlilik politikasında</Link> anlatıldığı şekilde işleneceğini biliyorum.

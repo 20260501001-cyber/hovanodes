@@ -1,0 +1,1 @@
+ALTER TABLE "market_items" ADD COLUMN "polar_product_id" text;

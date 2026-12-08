@@ -165,7 +165,7 @@ function UserMenu({ display, initials, email, area, logout }: { display: string;
         </div>
       )}
       <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-3 rounded-2xl p-2 text-left hover:bg-surface">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#38bdf8] to-[#0284c7] text-[15px] font-bold text-white">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#7cc4f0] to-[#3b82c4] text-[15px] font-bold text-white">
           {initials || "?"}
         </span>
         <span className="min-w-0 flex-1">

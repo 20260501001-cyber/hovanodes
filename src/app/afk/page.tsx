@@ -32,7 +32,7 @@ export default async function AfkLanding() {
         <section>
           <div className="mx-auto max-w-7xl px-6 pt-20 pb-16 sm:px-10">
             <p className="text-[15px] font-medium text-muted">Hova AFK</p>
-            <h1 className="mt-4 max-w-3xl text-[42px] font-extrabold leading-[1.05] tracking-tight sm:text-[60px]">Sen uyurken karakterin sunucuda kalsın.</h1>
+            <h1 className="mt-4 max-w-3xl text-[42px] font-bold leading-[1.05] tracking-tight sm:text-[60px]">Sen uyurken karakterin sunucuda kalsın.</h1>
             <p className="mt-5 max-w-2xl text-lg text-muted">
               Bulut tabanlı Minecraft AFK botu. Hova Nodes hesabınla giriş yap, sunucunu ekle, botun 7/24 çevrimiçi.
             </p>
@@ -56,7 +56,7 @@ export default async function AfkLanding() {
           ))}
         </section>
         <section id="afk-paketler" className="mx-auto max-w-7xl scroll-mt-28 px-6 pb-20 sm:px-10">
-          <h2 className="text-[34px] font-extrabold tracking-tight sm:text-[44px]">AFK paketleri</h2>
+          <h2 className="text-[34px] font-bold tracking-tight sm:text-[44px]">AFK paketleri</h2>
           {plans.length === 0 ? (
             <p className="mt-6 text-muted">Paketler yakında. Ücretsiz planla hemen başlayabilirsin.</p>
           ) : (

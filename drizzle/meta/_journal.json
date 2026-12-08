@@ -36,6 +36,13 @@
       "when": 1796757876681,
       "tag": "0004_cancel",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796760468664,
+      "tag": "0005_market_polar",
+      "breakpoints": true
     }
   ]
 }

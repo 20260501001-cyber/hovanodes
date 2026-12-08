@@ -4,13 +4,14 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { marketItems, users, withdrawals } from "@/db/schema";
+import { marketItems, marketPurchases, users, withdrawals } from "@/db/schema";
 import { requirePermission, requireUser } from "@/lib/auth";
 import { decrypt } from "@/lib/crypto";
 import { num, str, type FormState } from "@/lib/form";
 import { audit } from "@/lib/notify";
 import { createCheckout } from "@/lib/polar";
-import { getSetting } from "@/lib/settings";
+import { getSetting, hasSetting } from "@/lib/settings";
+import { syncMarketItemToPolar } from "@/lib/polar-sync";
 import { adjustBalance, buyMarketItem, rejectWithdrawal, requestWithdrawal } from "@/lib/wallet";
 
 export async function buyItem(_: FormState, fd: FormData): Promise<FormState> {
@@ -20,6 +21,38 @@ export async function buyItem(_: FormState, fd: FormData): Promise<FormState> {
   if ("error" in r) return { error: r.error };
   revalidatePath("/pazar", "layout");
   return { ok: "Satın alındı. İndirme bağlantısı açıldı." };
+}
+
+/** Pazar ürününü kartla (Polar) satın al. */
+export async function buyItemCard(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const id = str(fd, "itemId");
+  const [item] = await db.select().from(marketItems).where(and(eq(marketItems.id, id), eq(marketItems.status, "approved")));
+  if (!item) return { error: "Ürün bulunamadı." };
+  if (item.sellerId === user.id) return { error: "Kendi ürününü satın alamazsın." };
+  const [owned] = await db
+    .select({ id: marketPurchases.id })
+    .from(marketPurchases)
+    .where(and(eq(marketPurchases.itemId, id), eq(marketPurchases.buyerId, user.id)));
+  if (owned) return { error: "Bu ürüne zaten sahipsin." };
+  let url: string;
+  try {
+    const productId = item.polarProductId ?? (await syncMarketItemToPolar(item.id));
+    if (!productId) return { error: "Bu ürün için kartla ödeme açık değil." };
+    const c = await createCheckout({
+      productId,
+      email: user.email,
+      externalCustomerId: user.id,
+      metadata: { marketItemId: item.id, buyerId: user.id },
+      successUrl: `${process.env.APP_URL}/pazar/${item.slug}?odeme=tamam`,
+      returnUrl: `${process.env.APP_URL}/pazar/${item.slug}`,
+    });
+    url = c.url;
+  } catch (e) {
+    console.error("[market checkout]", e);
+    return { error: "Ödeme sayfası şu an açılamadı. Bakiye ile almayı deneyebilirsin." };
+  }
+  redirect(url);
 }
 
 export async function topup(_: FormState, fd: FormData): Promise<FormState> {
@@ -67,6 +100,16 @@ export async function setItemStatus(_: FormState, fd: FormData): Promise<FormSta
   await db.update(marketItems).set({ status, rejectReason: str(fd, "reason") || null }).where(eq(marketItems.id, id));
   await audit(me.id, "market.status", id, { status });
   revalidatePath("/admin/pazar");
+  // Onaylanan ücretli ürün için Polar'da tek seferlik ürün aç; gizlenen/reddedilen ürünü Polar'da arşivle.
+  if (await hasSetting("polar.accessToken")) {
+    try {
+      const pid = await syncMarketItemToPolar(id);
+      if (pid && status === "approved") return { ok: "Onaylandı, Polar ürünü hazır. Alıcılar artık kartla da ödeyebilir." };
+    } catch (e) {
+      console.error("[market polar]", e);
+      return { ok: "Durum güncellendi ama Polar ürünü oluşturulamadı. Ayarlar > Polar bölümünü kontrol et." };
+    }
+  }
   return { ok: "Güncellendi." };
 }
 

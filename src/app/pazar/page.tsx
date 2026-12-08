@@ -36,7 +36,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<{
       <SiteHeader />
       <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-14 sm:px-10">
         <p className="text-[15px] font-medium text-muted">Pazar yeri</p>
-        <h1 className="mt-2 text-[34px] font-extrabold tracking-tight sm:text-[44px]">Topluluğun ürettikleri</h1>
+        <h1 className="mt-2 text-[34px] font-bold tracking-tight sm:text-[44px]">Topluluğun ürettikleri</h1>
         <p className="mt-3 max-w-2xl text-muted">
           Haritalar, eklenti ayarları, skriptler ve modpackler. Kendi işini de satabilirsin:{" "}
           <Link href="/panel/pazar" className="text-accent underline">satıcı paneli</Link>.

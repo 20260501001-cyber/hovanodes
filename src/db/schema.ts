@@ -284,6 +284,7 @@ export const marketItems = pgTable("market_items", {
   fileSize: integer("file_size").notNull(),
   status: marketStatus("status").notNull().default("pending"),
   rejectReason: text("reject_reason"),
+  polarProductId: text("polar_product_id"), // kartla satın alma için tek seferlik Polar ürünü
   sales: integer("sales").notNull().default(0),
   createdAt: createdAt(),
   updatedAt: updatedAt(),

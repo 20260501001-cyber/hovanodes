@@ -1,3 +1,4 @@
+import { recordCardPurchase } from "./wallet";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { coupons, invoices, products, services, users, walletTransactions } from "@/db/schema";
@@ -32,6 +33,18 @@ export async function handleOrderPaid(order: PolarOrder) {
       await audit(userId, "wallet.topup", order.id, { amount });
     }
     return "topup";
+  }
+
+  // 0b) Pazar yeri ürünü kartla satın alındı
+  if (order.metadata?.marketItemId && order.metadata?.buyerId) {
+    const r = await recordCardPurchase(
+      String(order.metadata.buyerId),
+      String(order.metadata.marketItemId),
+      (order.total_amount ?? 0) / 100,
+      order.id,
+    );
+    await audit(String(order.metadata.buyerId), "market.cardPurchase", String(order.metadata.marketItemId), { order: order.id, r });
+    return "market-" + r;
   }
 
   const invoiceId = order.metadata?.invoiceId ? String(order.metadata.invoiceId) : null;
