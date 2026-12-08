@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hova
+      POSTGRES_DB: hova
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hova"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redisdata:/data
+
+  migrate:
+    build: { context: ., target: builder }
+    env_file: .env
+    command: ["npx", "tsx", "scripts/migrate.ts"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  web:
+    build: { context: ., target: runner }
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:3000:3000" # Nginx arkasında
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_started }
+
+  worker:
+    build: { context: ., target: builder }
+    restart: unless-stopped
+    env_file: .env
+    command: ["npx", "tsx", "src/worker/index.ts"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_started }
+
+volumes:
+  pgdata:
+  redisdata:
