@@ -187,3 +187,6 @@ main a.underline:hover { color: var(--accent); }
 .btn-xs:hover { border-color: #3a3a41; background: #1d1d21; }
 .btn-xs-ok { color: var(--accent); }
 .btn-xs-bad { color: var(--redstone); }
+
+/* Kaydırma çubuğu belirip kaybolunca sayfa yana kaymasın */
+html { scrollbar-gutter: stable; }

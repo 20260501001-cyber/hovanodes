@@ -14,9 +14,10 @@ const POINTS = [
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   const company = await getCompany();
   return (
-    <div className="grid min-h-screen flex-1 gap-3 p-3 sm:gap-4 sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    // Geniş ekranda sayfa kaymaz: iki sütun ekran yüksekliğine sabit, uzun form kendi içinde kayar.
+    <div className="grid min-h-dvh flex-1 gap-3 p-3 sm:gap-4 sm:p-4 lg:h-dvh lg:max-h-dvh lg:min-h-0 lg:flex-none lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
       {/* Sol: form */}
-      <div className="shell-panel flex min-h-[calc(100vh-24px)] flex-col px-6 py-6 sm:min-h-[calc(100vh-32px)] sm:px-10 sm:py-8">
+      <div className="shell-panel flex min-h-0 flex-col px-6 py-6 sm:px-10 sm:py-8 lg:overflow-y-auto">
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
             <Image src="/logo.png" alt="Hova Nodes" width={36} height={36} className="rounded-[10px]" priority />
@@ -27,7 +28,8 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           </Link>
         </div>
 
-        <main className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-12">{children}</main>
+        {/* Üstten sabit boşlukla hizalanır; hata mesajı çıkınca form yerinden oynamaz. */}
+        <main className="mx-auto w-full max-w-[420px] flex-1 pb-12 pt-12 lg:pt-[clamp(2rem,11vh,7rem)]">{children}</main>
 
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[13px] text-faint">
           <p>© {new Date().getFullYear()} {company.name}</p>
@@ -40,7 +42,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
       </div>
 
       {/* Sağ: tanıtım (sadece geniş ekranda) */}
-      <aside className="relative hidden overflow-hidden rounded-[28px] bg-[#ececec] p-10 text-[#0a0a0a] lg:flex lg:flex-col xl:p-14">
+      <aside className="relative hidden min-h-0 overflow-hidden rounded-[28px] bg-[#ececec] p-10 text-[#0a0a0a] lg:flex lg:flex-col xl:p-14">
         <div className="dot-map-corner pointer-events-none absolute inset-0" aria-hidden />
         <div className="relative max-w-md">
           <h2 className="text-[34px] font-bold leading-[1.1] tracking-tight xl:text-[40px]">Sunucuların seni bekliyor.</h2>
@@ -73,7 +75,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           ))}
         </div>
 
-        <ul className="relative mt-auto grid gap-5 pt-12">
+        <ul className="relative mt-auto grid gap-5 pt-12 [@media(max-height:820px)]:hidden">
           {POINTS.map(([t, d]) => (
             <li key={t} className="flex gap-3.5">
               <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#0a0a0a] text-white">

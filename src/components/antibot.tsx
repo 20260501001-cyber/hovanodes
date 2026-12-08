@@ -35,7 +35,8 @@ export function Turnstile({ siteKey }: { siteKey: string }) {
   return (
     <>
       <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />
-      <div className="cf-turnstile" data-sitekey={siteKey} data-theme="dark" />
+      {/* Yüklenince sayfa kaymasın diye widget yüksekliği baştan ayrılır */}
+      <div className="cf-turnstile min-h-[65px]" data-sitekey={siteKey} data-theme="dark" />
     </>
   );
 }
