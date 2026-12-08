@@ -1,5 +1,6 @@
 // Kullanım: npm run admin:create -- ornek@mail.com [şifre]
 // Kullanıcı yoksa oluşturur, "Yönetici" rolünü (tam yetki) atar.
+// Kullanıcı varsa ve şifre verildiyse şifresini de sıfırlar (2FA kapatılır).
 import { eq } from "drizzle-orm";
 import { db } from "../src/db";
 import { roles, users } from "../src/db/schema";
@@ -13,8 +14,16 @@ async function main() {
 
   const [existing] = await db.select().from(users).where(eq(users.email, email));
   if (existing) {
-    await db.update(users).set({ roleId: role.id, emailVerifiedAt: existing.emailVerifiedAt ?? new Date() }).where(eq(users.id, existing.id));
-    console.log(`${email} artık Yönetici.`);
+    const reset = process.argv[3];
+    await db
+      .update(users)
+      .set({
+        roleId: role.id,
+        emailVerifiedAt: existing.emailVerifiedAt ?? new Date(),
+        ...(reset ? { passwordHash: await hashPassword(reset), totpSecret: null, totpEnabled: false } : {}),
+      })
+      .where(eq(users.id, existing.id));
+    console.log(reset ? `${email} artık Yönetici, şifre sıfırlandı (2FA kapatıldı).` : `${email} artık Yönetici.`);
   } else {
     const password = process.argv[3] ?? randomPassword();
     await db.insert(users).values({
