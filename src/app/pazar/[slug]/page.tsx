@@ -49,7 +49,7 @@ export default async function MarketItem({ params }: { params: Promise<{ slug: s
       <main className="mx-auto grid w-full max-w-5xl flex-1 gap-8 px-6 py-14 md:grid-cols-[1fr_320px]">
         <div>
           <Link href="/pazar" className="text-sm text-muted hover:text-foreground">← Pazar yeri</Link>
-          <p className="mt-6 text-xs font-semibold uppercase tracking-widest text-accent">
+          <p className="mt-6 text-[15px] font-medium text-muted">
             {MARKET_CATEGORIES[item.category] ?? item.category}
           </p>
           <h1 className="mt-2 text-3xl">{item.title}</h1>

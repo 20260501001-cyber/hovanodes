@@ -40,7 +40,7 @@ export default async function OrderPage({ params }: { params: Promise<{ slug: st
     <>
       <SiteHeader />
       <main className="mx-auto w-full max-w-2xl flex-1 px-6 py-16">
-        <p className="text-xs font-semibold uppercase tracking-widest text-accent">Siparişini yapılandır</p>
+        <p className="text-[15px] font-medium text-muted">Siparişini yapılandır</p>
         <h1 className="mt-2 text-3xl">{product.name}</h1>
         {product.description && <p className="mt-2 text-muted">{product.description}</p>}
         {specs.memory && (

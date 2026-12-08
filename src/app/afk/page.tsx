@@ -29,11 +29,10 @@ export default async function AfkLanding() {
     <>
       <SiteHeader />
       <main className="flex-1">
-        <section className="relative overflow-hidden border-b border-border">
-          <div className="grid-bg absolute inset-0" aria-hidden />
-          <div className="relative mx-auto max-w-6xl px-6 py-20">
-            <p className="text-xs font-semibold uppercase tracking-widest text-accent">Hova AFK</p>
-            <h1 className="mt-3 max-w-3xl text-4xl leading-tight md:text-5xl">Sen uyurken karakterin sunucuda kalsın.</h1>
+        <section>
+          <div className="mx-auto max-w-7xl px-6 pt-20 pb-16 sm:px-10">
+            <p className="text-[15px] font-medium text-muted">Hova AFK</p>
+            <h1 className="mt-4 max-w-3xl text-[42px] font-extrabold leading-[1.05] tracking-tight sm:text-[60px]">Sen uyurken karakterin sunucuda kalsın.</h1>
             <p className="mt-5 max-w-2xl text-lg text-muted">
               Bulut tabanlı Minecraft AFK botu. Hova Nodes hesabınla giriş yap, sunucunu ekle, botun 7/24 çevrimiçi.
             </p>
@@ -42,22 +41,22 @@ export default async function AfkLanding() {
               <a href="#afk-paketler" className="btn-mc-ghost">Paketler</a>
             </div>
             {stats && (
-              <p className="mt-8 font-display text-sm text-muted">
+              <p className="mt-8 text-[15px] text-muted">
                 Şu an <span className="text-accent">{stats.online}</span> bot çevrimiçi · {stats.users} kullanıcı
               </p>
             )}
           </div>
         </section>
-        <section className="mx-auto grid max-w-6xl gap-4 px-6 py-16 sm:grid-cols-2 lg:grid-cols-3">
+        <section className="mx-auto grid max-w-7xl gap-4 px-6 pb-16 sm:grid-cols-2 sm:px-10 lg:grid-cols-3">
           {FEATURES.map(([t, d]) => (
             <div key={t} className="card-mc p-6">
-              <h2 className="font-semibold">{t}</h2>
+              <h2 className="text-lg font-bold">{t}</h2>
               <p className="mt-2 text-sm text-muted">{d}</p>
             </div>
           ))}
         </section>
-        <section id="afk-paketler" className="mx-auto max-w-6xl px-6 pb-20">
-          <h2 className="text-3xl">AFK paketleri</h2>
+        <section id="afk-paketler" className="mx-auto max-w-7xl scroll-mt-28 px-6 pb-20 sm:px-10">
+          <h2 className="text-[34px] font-extrabold tracking-tight sm:text-[44px]">AFK paketleri</h2>
           {plans.length === 0 ? (
             <p className="mt-6 text-muted">Paketler yakında. Ücretsiz planla hemen başlayabilirsin.</p>
           ) : (
@@ -65,7 +64,7 @@ export default async function AfkLanding() {
               {plans.map((p) => {
                 const s = p.specs as { bots?: number; features?: string[]; popular?: boolean };
                 return (
-                  <div key={p.slug} className={"card-mc flex flex-col p-6 " + (s.popular ? "ring-2 ring-accent" : "")}>
+                  <div key={p.slug} className={"card-mc flex flex-col p-6 " + (s.popular ? "!border-foreground/40" : "")}>
                     <h3 className="font-semibold">{p.name}</h3>
                     <p className="mt-3 text-3xl font-bold">
                       {p.isFree ? "Ücretsiz" : <Money usd={p.monthlyUsd} suffix="/ay" />}

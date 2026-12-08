@@ -1,28 +1,46 @@
+import Image from "next/image";
 import Link from "next/link";
+
+const COLS: [string, [string, string][]][] = [
+  ["Hizmetler", [["/#paketler", "Minecraft sunucu"], ["/#paketler", "Discord bot hosting"], ["/#paketler", "Web hosting"], ["/afk", "AFK bot"]]],
+  ["Topluluk", [["/sunucular", "Sunucu listesi"], ["/pazar", "Pazar yeri"], ["/#sss", "Sık sorulanlar"], ["/panel/destek", "Destek"]]],
+  ["Yasal", [["/gizlilik", "Gizlilik ve KVKK"], ["/kullanim-sartlari", "Kullanım şartları"], ["/iade-politikasi", "İade politikası"]]],
+];
 
 export function SiteFooter() {
   return (
-    <footer>
-      <div className="grass" aria-hidden />
-      <div className="mx-auto grid max-w-6xl gap-8 px-6 py-12 text-sm text-muted sm:grid-cols-3">
-        <div>
-          <p className="font-display text-lg text-foreground">Hova Nodes</p>
-          <p className="mt-2">Minecraft sunucu, AFK bot, Discord bot ve web hosting.</p>
+    <footer className="px-3 pb-3 sm:px-4 sm:pb-4">
+      <div className="shell-panel mx-auto max-w-7xl px-6 py-12 sm:px-10">
+        <div className="grid gap-10 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+          <div>
+            <Link href="/" className="flex items-center gap-2.5">
+              <Image src="/logo.png" alt="" width={36} height={36} className="rounded-[10px]" />
+              <span className="text-[19px] font-extrabold tracking-tight">HovaNodes</span>
+            </Link>
+            <p className="mt-4 max-w-xs text-[15px] leading-relaxed text-muted">
+              Minecraft sunucuları, Discord botları, web siteleri ve AFK botlar için tek hesap, tek panel.
+            </p>
+          </div>
+          {COLS.map(([title, items]) => (
+            <div key={title}>
+              <p className="text-sm font-semibold">{title}</p>
+              <ul className="mt-4 space-y-2.5">
+                {items.map(([href, label]) => (
+                  <li key={label}>
+                    <Link href={href} className="text-[15px] text-muted transition hover:text-foreground">
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
-        <div className="flex flex-col gap-2">
-          <Link href="/#paketler" className="hover:text-foreground">Minecraft, Bot ve Web Hosting</Link>
-          <Link href="/afk" className="hover:text-foreground">AFK Bot</Link>
-          <Link href="/pazar" className="hover:text-foreground">Pazar Yeri</Link>
-          <Link href="/sunucular" className="hover:text-foreground">Sunucu Listesi</Link>
-          <Link href="/#sss" className="hover:text-foreground">Sıkça Sorulan Sorular</Link>
-        </div>
-        <div className="flex flex-col gap-2">
-          <Link href="/gizlilik" className="hover:text-foreground">Gizlilik ve KVKK</Link>
-          <Link href="/kullanim-sartlari" className="hover:text-foreground">Kullanım Şartları</Link>
-          <Link href="/iade-politikasi" className="hover:text-foreground">İade Politikası</Link>
+        <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6 text-sm text-faint">
+          <p>© {new Date().getFullYear()} Hova Nodes</p>
+          <p>Ödemeler Polar üzerinden USD olarak alınır. TL fiyatlar bilgi amaçlıdır.</p>
         </div>
       </div>
-      <p className="pb-8 text-center text-xs text-muted">© Hova Nodes. Tüm hakları saklıdır.</p>
     </footer>
   );
 }

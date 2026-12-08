@@ -25,9 +25,9 @@ export default async function ServerList({ searchParams }: { searchParams: Promi
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-14">
-        <p className="text-xs font-semibold uppercase tracking-widest text-accent">Topluluk vitrini</p>
-        <h1 className="mt-2 text-4xl">Minecraft sunucu listesi</h1>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-14 sm:px-10">
+        <p className="text-[15px] font-medium text-muted">Topluluk vitrini</p>
+        <h1 className="mt-2 text-[34px] font-extrabold tracking-tight sm:text-[44px]">Minecraft sunucu listesi</h1>
         <p className="mt-3 text-muted">Hova Nodes üzerinde barınan topluluk sunucuları. Sen de sunucunu panelden ücretsiz listeleyebilirsin.</p>
         <div className="mt-6 flex flex-wrap gap-2 text-sm">
           <Link href="/sunucular" className={"rounded-md border px-3 py-1 " + (!etiket ? "border-accent text-accent" : "border-border text-muted")}>Tümü</Link>

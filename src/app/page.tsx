@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import Link from "next/link";
-import { PackageTabs, PanelPreview, type PlanCard } from "@/components/home-client";
+import { PackageTabs, type PlanCard } from "@/components/home-client";
+import { Icon, type IconName } from "@/components/icons";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { faqs } from "@/content/home";
@@ -14,10 +15,7 @@ export const revalidate = 60;
 
 const BASE = process.env.APP_URL ?? "https://hovanodes.com";
 
-const SOFTWARE = [
-  "PAPER", "PURPUR", "FABRIC", "FORGE", "NEOFORGE", "SPIGOT", "VELOCITY", "BUNGEECORD", "FOLIA", "VANILLA",
-  "BEDROCK", "NODE.JS", "PYTHON", "DISCORD.JS", "DISCORD.PY", "PHP", "WORDPRESS",
-];
+const SOFTWARE = ["Paper", "Purpur", "Fabric", "Forge", "NeoForge", "Spigot", "Folia", "Velocity", "BungeeCord", "Vanilla"];
 
 const FALLBACK: Record<string, PlanCard[]> = {
   minecraft: [
@@ -55,7 +53,7 @@ async function loadData() {
       badge: c.isFree ? "Ücretsiz" : undefined,
       popular: (c.specs as { popular?: boolean }).popular === true,
       href: c.isFree ? (c.category === "afk" ? "/afk/panel" : "/panel/ucretsiz") : "/siparis/" + c.slug,
-      cta: c.isFree ? "Ücretsiz başla" : "Paketi seç",
+      cta: c.isFree ? "Ücretsiz başla" : "Bu paketi seç",
     });
   }
 
@@ -80,25 +78,6 @@ async function loadData() {
   return { groups: Object.keys(groups).length ? groups : FALLBACK, stats, afkOnline: afk?.online ?? 0 };
 }
 
-const FEATURES = [
-  { icon: "⛏", title: "Tek tıkla eklenti ve mod", text: "Modrinth'teki binlerce eklenti, mod ve modpack'i panelden aratıp tek tıkla kur." },
-  { icon: "🛡", title: "DDoS koruması", text: "Saldırı anında oyun kesilmez, ping sıçramaz. Türkiye lokasyonu ile düşük gecikme." },
-  { icon: "⏱", title: "3 saat Premium deneme", text: "Üst paketleri kart bilgisi vermeden 3 saat boyunca ücretsiz dene." },
-  { icon: "🤖", title: "7/24 AFK bot", text: "Bilgisayarın kapalıyken bile hesabın sunucuda kalsın. Makro, anti-AFK, canlı görüntü." },
-  { icon: "📣", title: "Ücretsiz vitrin", text: "Sunucunu topluluk listesine ekle, oyuncular seni bulsun." },
-  { icon: "💾", title: "Yedekler", text: "Tek tıkla yedek al, indir ve geri yükle. Haritan güvende." },
-  { icon: "🛒", title: "Pazar yeri", text: "Harita, skript ve konfiglerini sat ya da topluluğun hazırladıklarını al." },
-  { icon: "💬", title: "Türkçe destek", text: "Site içi destek talebi ve Discord üzerinden hızlı yardım." },
-];
-
-const COMPARE: [string, string, string][] = [
-  ["Kalıcı ücretsiz sunucu", "Var", "Yok ya da 1 haftalık"],
-  ["Port ve slot ücreti", "Yok", "Ek ücret"],
-  ["Tek tıkla eklenti/mod kurulumu", "Var", "Çoğunda yok"],
-  ["7/24 AFK bot hizmeti", "Aynı hesapta", "Ayrı site"],
-  ["Premium deneme", "3 saat ücretsiz", "Yok"],
-  ["Yenilemede zam", "Yok", "Sık görülür"],
-];
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -111,6 +90,94 @@ const jsonLd = {
   ],
 };
 
+const REASONS: [string, string, string][] = [
+  ["Kalıcı ücretsiz sunucu", "Süre sınırı yok. 10 gün hiç girmezsen silinir, o kadar.", "Genelde 1 haftalık deneme"],
+  ["Port ve slot ücreti", "Yok. Oyuncu sınırını sen belirlersin.", "Çoğunda ek ücret"],
+  ["Mod ve eklenti kurulumu", "Panelden aratıp tek tıkla kurarsın.", "FTP ile elle yükleme"],
+  ["AFK bot", "Aynı hesapta, aynı panelde.", "Ayrı bir siteye üyelik"],
+  ["Yenileme fiyatı", "İlk ay neyse sonraki aylar da o.", "İkinci aydan itibaren zam"],
+];
+
+/* ---------- Kahraman bölümündeki panel önizlemesi (gerçek panelin küçük kopyası) ---------- */
+
+function HeroPreview({ active }: { active: number }) {
+  const rows: [string, string, string, string][] = [
+    ["thumb-grass", "Survival SMP", "survival.play.hovanodes.com", "₺305 / ay"],
+    ["thumb-bot", "Müzik botu", "Node.js 22 · çevrimiçi", "₺51 / ay"],
+    ["thumb-grass", "Skyblock test", "Uykuda, oyuncu girince uyanır", "Ücretsiz"],
+  ];
+  return (
+    <div className="shell-panel relative overflow-hidden p-4 sm:p-5" aria-hidden>
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 flex-1 items-center gap-2.5 rounded-xl border border-border bg-background/50 px-3.5 text-sm text-faint">
+          <Icon name="search" className="h-4 w-4" /> Ara...
+        </div>
+        <span className="grid h-10 w-10 place-items-center rounded-xl text-muted">
+          <Icon name="bell" className="h-[18px] w-[18px]" />
+        </span>
+      </div>
+      <p className="mt-6 text-[26px] font-bold tracking-tight">İyi akşamlar, Deniz 👋</p>
+      <p className="text-[15px] text-muted">Hizmetlerin ve faturaların tek bakışta.</p>
+      <div className="mt-5 grid grid-cols-2 gap-3">
+        <div className="relative overflow-hidden rounded-2xl bg-[#ececec] p-4 text-[#0a0a0a]">
+          <div className="dot-map absolute inset-0" />
+          <p className="relative text-sm font-medium">Aktif hizmetler</p>
+          <p className="relative mt-1 text-3xl font-bold">{Math.max(active, 3)}</p>
+          <p className="relative mt-1 text-sm text-[#444]">Hepsi yolunda</p>
+        </div>
+        <div className="rounded-2xl border border-border bg-surface p-4">
+          <p className="text-sm font-medium text-foreground/85">Sonraki ödeme</p>
+          <p className="mt-1 text-3xl font-bold">₺305</p>
+          <p className="mt-1 text-sm text-muted">Survival SMP, 14 Ocak</p>
+        </div>
+      </div>
+      <ul className="mt-3 space-y-2">
+        {rows.map(([thumb, name, line, price]) => (
+          <li key={name} className="row-item !py-2.5">
+            <span className={"relative h-10 w-10 shrink-0 rounded-xl " + thumb}>
+              {thumb === "thumb-bot" && <Icon name="bot" className="absolute inset-0 m-auto h-4 w-4 text-white" />}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-semibold">{name}</span>
+              <span className={"block truncate text-[13px] " + (line.startsWith("Uykuda") ? "text-diamond" : "text-muted")}>{line}</span>
+            </span>
+            <span className="text-[15px] font-semibold">{price}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/* ---------- Özellik kartlarındaki küçük arayüz parçaları ---------- */
+
+function Feature({ title, text, children, className = "" }: { title: string; text: string; children: React.ReactNode; className?: string }) {
+  return (
+    <div className={"card-mc flex flex-col overflow-hidden " + className}>
+      <div className="p-6 pb-0 sm:p-7 sm:pb-0">
+        <h3 className="text-xl font-bold">{title}</h3>
+        <p className="mt-2 max-w-md text-[15px] leading-relaxed text-muted">{text}</p>
+      </div>
+      <div className="mt-6 flex-1 px-6 pb-6 sm:px-7 sm:pb-7" aria-hidden>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function MiniRow({ icon, title, sub, action }: { icon: IconName; title: string; sub: string; action?: string }) {
+  return (
+    <div className="flex items-center gap-3 rounded-xl bg-panel px-3.5 py-2.5">
+      <Icon name={icon} className="h-4 w-4 shrink-0 text-muted" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium">{title}</span>
+        <span className="block truncate text-xs text-muted">{sub}</span>
+      </span>
+      {action && <span className="rounded-lg bg-foreground px-2.5 py-1 text-xs font-semibold text-background">{action}</span>}
+    </div>
+  );
+}
+
 export default async function Home() {
   const { groups, stats, afkOnline } = await loadData();
   const fmt = (n: number) => n.toLocaleString("tr-TR");
@@ -118,182 +185,225 @@ export default async function Home() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <SiteHeader />
-      <main className="flex-1">
-        {/* Hero */}
-        <section className="relative overflow-hidden">
-          <div className="grid-bg absolute inset-0" aria-hidden />
-          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-6 py-20 lg:grid-cols-[1.1fr_1fr]">
-            <div>
-              <span className="inline-flex items-center gap-2 rounded-md border border-border-2 bg-surface px-3 py-1 text-xs text-muted">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-accent" />
-                {fmt(stats.active)} aktif sunucu kesintisiz yayında
-              </span>
-              <h1 className="mt-6 text-4xl leading-tight sm:text-5xl">
-                İster <span className="text-accent">0 ₺</span> kalıcı ücretsiz,
-                <br />
-                ister tam güç Premium.
-              </h1>
-              <p className="mt-6 max-w-xl text-lg text-muted">
-                Minecraft sunucun, Discord botun, web siten ve 7/24 AFK botun tek hesapta, tek panelde. Türkiye lokasyonu, DDoS koruması ve ~30 saniyede kurulum.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/kayit" className="btn-mc px-6 py-3 text-base">0 ₺ Sunucu Başlat</Link>
-                <Link href="#paketler" className="btn-mc-ghost px-6 py-3 text-base">Paketler</Link>
-              </div>
-              <ul className="mt-8 grid gap-2 text-sm text-muted sm:grid-cols-2">
-                {["Kredi kartı gerekmez", "Anında otomatik kurulum", "Tek tıkla eklenti ve mod", "DDoS koruması"].map((t) => (
-                  <li key={t} className="flex items-center gap-2"><span className="text-accent">✔</span> {t}</li>
-                ))}
-              </ul>
-            </div>
-            <PanelPreview />
-          </div>
-        </section>
-
-        {/* İstatistikler */}
-        <section className="border-y border-border bg-surface/60">
-          <div className="mx-auto grid max-w-6xl grid-cols-2 gap-6 px-6 py-8 text-center sm:grid-cols-4">
-            {[
-              [fmt(stats.users), "Kayıtlı kullanıcı"],
-              [fmt(stats.total), "Kurulan sunucu"],
-              [fmt(stats.active), "Aktif sunucu"],
-              [fmt(afkOnline), "Çevrimiçi AFK bot"],
-            ].map(([v, l]) => (
-              <div key={l}>
-                <p className="font-display text-3xl text-accent">{v}</p>
-                <p className="mt-1 text-xs uppercase tracking-wide text-muted">{l}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Yazılım şeridi */}
-        <section className="overflow-hidden py-8" aria-label="Desteklenen yazılımlar">
-          <div className="marquee gap-3">
-            {[...SOFTWARE, ...SOFTWARE].map((s, i) => (
-              <span key={i} className="rounded-md border border-border bg-surface px-4 py-2 font-display text-sm text-muted">
-                {s}
-              </span>
-            ))}
-          </div>
-        </section>
-
-        {/* Hizmetler */}
-        <section className="mx-auto max-w-6xl px-6 py-16">
-          <p className="text-center text-xs font-semibold uppercase tracking-widest text-accent">Hizmetler</p>
-          <h2 className="mt-2 text-center text-3xl">Ne barındırırsan barındır, tek panelden yönet</h2>
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              ["Minecraft Sunucusu", "Paper'dan Forge'a tüm yazılımlar tek tıkla. Kalıcı ücretsiz paket.", "#paketler"],
-              ["Discord Bot Hosting", "Node.js ve Python botların 7/24 açık. Dosyanı yükle, başlat.", "#paketler"],
-              ["Web Hosting", "Plesk panel, ücretsiz SSL, e-posta ve tek tıkla WordPress.", "#paketler"],
-              ["AFK Bot", "Minecraft hesabın sen yokken de oyunda. Makro ve canlı görüntü.", "/afk"],
-            ].map(([t, d, h]) => (
-              <Link key={t} href={h} className="card-mc block p-5 transition hover:border-accent-3">
-                <h3 className="font-display text-lg">{t}</h3>
-                <p className="mt-2 text-sm text-muted">{d}</p>
-                <p className="mt-4 text-sm text-accent">Paketleri gör →</p>
+      <main className="flex-1 px-3 sm:px-4">
+        {/* Giriş */}
+        <section className="mx-auto grid max-w-7xl items-center gap-12 px-3 pt-16 pb-20 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pt-24">
+          <div>
+            <p className="text-[15px] font-medium text-muted">
+              <span className="mr-2 inline-block h-2 w-2 rounded-full bg-accent align-middle" />
+              Şu an {fmt(stats.active)} sunucu çalışıyor
+            </p>
+            <h1 className="mt-5 text-[42px] font-extrabold leading-[1.05] tracking-tight sm:text-[64px]">
+              Minecraft sunucun
+              <br />
+              30 saniyede hazır.
+            </h1>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted sm:text-xl">
+              Üye ol, e-postanı onayla, ücretsiz sunucun açılsın. Büyümek istediğinde paketini panelden yükseltirsin; dünyan, eklentilerin ve oyuncuların yerinde kalır.
+            </p>
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <Link href="/kayit" className="btn-mc !px-6 !py-3.5 text-base">
+                Ücretsiz sunucunu al
               </Link>
-            ))}
+              <Link href="#paketler" className="btn-mc-ghost !px-6 !py-3.5 text-base">
+                Paketlere bak
+              </Link>
+            </div>
+            <p className="mt-6 text-[15px] text-faint">Kart bilgisi istemiyoruz. Sunucular Türkiye&apos;de, DDoS korumalı.</p>
           </div>
+          <HeroPreview active={stats.active} />
         </section>
 
-        <div className="grass" aria-hidden />
+        {/* Rakamlar */}
+        <section className="mx-auto grid max-w-7xl gap-4 px-3 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+          <div className="relative overflow-hidden rounded-[22px] bg-[#ececec] p-6 text-[#0a0a0a]">
+            <div className="dot-map pointer-events-none absolute inset-0" aria-hidden />
+            <p className="relative text-[15px] font-medium">Kayıtlı oyuncu</p>
+            <p className="relative mt-2 text-[40px] font-bold leading-none tracking-tight">{fmt(stats.users)}</p>
+          </div>
+          {[
+            ["Açılan sunucu", fmt(stats.total)],
+            ["Şu an çalışan", fmt(stats.active)],
+            ["Çevrimiçi AFK bot", fmt(afkOnline)],
+          ].map(([l, v]) => (
+            <div key={l} className="rounded-[22px] border border-border bg-surface p-6">
+              <p className="text-[15px] font-medium text-foreground/85">{l}</p>
+              <p className="mt-2 text-[40px] font-bold leading-none tracking-tight">{v}</p>
+            </div>
+          ))}
+        </section>
 
         {/* Paketler */}
-        <section id="paketler" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-16">
-          <p className="text-center text-xs font-semibold uppercase tracking-widest text-accent">Paketler</p>
-          <h2 className="mt-2 text-center text-3xl">Her bütçeye şeffaf paketler</h2>
-          <p className="mx-auto mb-10 mt-3 max-w-2xl text-center text-muted">
-            Port ücreti, slot kilidi ya da yenilemede gizli zam yok. Fiyatları sağ üstten TL veya USD olarak görebilirsin.
-          </p>
-          <PackageTabs groups={groups} />
+        <section id="paketler" className="mx-auto max-w-7xl scroll-mt-28 px-3 pt-28 sm:px-6">
+          <h2 className="text-[34px] font-extrabold tracking-tight sm:text-[44px]">Paketler</h2>
+          <div className="mt-4">
+            <PackageTabs groups={groups} />
+          </div>
+          <p className="mt-5 text-[15px] text-faint">Fiyatları sağ üstteki düğmeyle TL ya da USD olarak görebilirsin. Ödeme USD olarak alınır.</p>
         </section>
 
         {/* Özellikler */}
-        <section id="ozellikler" className="border-y border-border bg-surface/60">
-          <div className="mx-auto max-w-6xl px-6 py-16">
-            <p className="text-center text-xs font-semibold uppercase tracking-widest text-accent">Özellikler</p>
-            <h2 className="mt-2 text-center text-3xl">Oyuncunun halinden anlayan altyapı</h2>
-            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {FEATURES.map((f) => (
-                <div key={f.title} className="card-mc p-5">
-                  <span className="text-2xl" aria-hidden>{f.icon}</span>
-                  <h3 className="mt-3 font-semibold">{f.title}</h3>
-                  <p className="mt-2 text-sm text-muted">{f.text}</p>
+        <section className="mx-auto max-w-7xl px-3 pt-28 sm:px-6">
+          <h2 className="max-w-2xl text-[34px] font-extrabold leading-tight tracking-tight sm:text-[44px]">Panelde seni neler bekliyor</h2>
+          <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted">
+            Ayrı bir kontrol paneline geçmene gerek yok. Konsol, dosyalar, eklentiler, yedekler ve faturalar aynı yerde.
+          </p>
+
+          <div className="mt-10 grid gap-4 lg:grid-cols-3">
+            <Feature className="lg:col-span-2" title="Eklenti ve mod, tek tıkla" text="Modrinth'teki eklenti ve modları panelden ara, sürümünü seç, kur. Dosya indirip FTP ile uğraşmak yok.">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2.5 rounded-xl border border-border bg-background/50 px-3.5 py-2.5 text-sm text-muted">
+                  <Icon name="search" className="h-4 w-4" /> essentials
                 </div>
-              ))}
-            </div>
+                <MiniRow icon="box" title="EssentialsX" sub="Paper · 1.21.4 · 12 milyon indirme" action="Kur" />
+                <MiniRow icon="box" title="LuckPerms" sub="Paper · 1.21.4 · 9 milyon indirme" action="Kur" />
+                <MiniRow icon="box" title="WorldEdit" sub="Paper · 1.21.4 · 30 milyon indirme" action="Kur" />
+              </div>
+            </Feature>
+
+            <Feature title="Kendi adresin" text="Sunucuyu açarken adını seçersin. Oyuncuların IP ezberlemez.">
+              <div className="rounded-xl border border-border bg-background/50 p-1">
+                <div className="flex items-center overflow-hidden rounded-lg">
+                  <span className="flex-1 px-3 py-2.5 text-[15px] font-semibold">survival</span>
+                  <span className="bg-surface-2 px-3 py-2.5 font-mono text-sm text-muted">.play.hovanodes.com</span>
+                </div>
+              </div>
+              <p className="mt-2.5 text-sm text-accent">Bu adres kullanılabilir</p>
+            </Feature>
+
+            <Feature title="Canlı konsol" text="Sunucu loglarını anlık izle, komut gönder, başlat ve durdur.">
+              <pre className="h-40 overflow-hidden rounded-xl bg-black p-3.5 font-mono text-[12px] leading-6 text-foreground/80">
+                {"[12:04:11] Done (2.84s)!\n[12:04:30] Deniz joined the game\n[12:05:02] Ece joined the game\n[12:06:17] <Deniz> spawn nerede?\n> say Hoş geldiniz!"}
+              </pre>
+            </Feature>
+
+            <Feature title="Yedekler" text="Tek tıkla yedek al, indir ya da geri yükle.">
+              <div className="space-y-2">
+                <MiniRow icon="download" title="Bugün 04:00" sub="1,8 GB · otomatik" />
+                <MiniRow icon="download" title="Dün 04:00" sub="1,7 GB · otomatik" />
+              </div>
+            </Feature>
+
+            <Feature title="Oyuncu yokken uyur" text="Ücretsiz sunucu kimse yokken kapanır, panelden tek tıkla uyanır. Böylece herkese kaynak kalır.">
+              <div className="row-item !bg-panel">
+                <span className="thumb-grass h-10 w-10 shrink-0 rounded-xl" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-semibold">Skyblock test</span>
+                  <span className="block text-[13px] text-diamond">Uykuda</span>
+                </span>
+                <span className="rounded-lg bg-foreground px-2.5 py-1 text-xs font-semibold text-background">Uyandır</span>
+              </div>
+            </Feature>
           </div>
+
+          <div className="mt-4 grid gap-4 md:grid-cols-3">
+            <Link href="/afk" className="card-mc group p-6 transition hover:border-border-2 sm:p-7">
+              <Icon name="bot" className="h-6 w-6 text-muted" />
+              <h3 className="mt-4 text-xl font-bold">AFK bot</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-muted">Hesabın sunucuda 7/24 kalsın. Makrolar, otomatik yemek ve canlı görüntü.</p>
+              <p className="mt-4 flex items-center gap-1.5 text-[15px] font-medium text-link">AFK bota göz at <Icon name="arrow" className="h-4 w-4" /></p>
+            </Link>
+            <Link href="/sunucular" className="card-mc group p-6 transition hover:border-border-2 sm:p-7">
+              <Icon name="list" className="h-6 w-6 text-muted" />
+              <h3 className="mt-4 text-xl font-bold">Sunucu listesi</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-muted">Sunucunu ücretsiz listele, oyuncu sayın canlı görünsün, günlük oy topla.</p>
+              <p className="mt-4 flex items-center gap-1.5 text-[15px] font-medium text-link">Listeyi aç <Icon name="arrow" className="h-4 w-4" /></p>
+            </Link>
+            <Link href="/pazar" className="card-mc group p-6 transition hover:border-border-2 sm:p-7">
+              <Icon name="store" className="h-6 w-6 text-muted" />
+              <h3 className="mt-4 text-xl font-bold">Pazar yeri</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-muted">Harita, skript ve ayar dosyalarını sat ya da başkalarının hazırladığını al.</p>
+              <p className="mt-4 flex items-center gap-1.5 text-[15px] font-medium text-link">Pazara git <Icon name="arrow" className="h-4 w-4" /></p>
+            </Link>
+          </div>
+
+          <p className="mt-8 text-[15px] text-faint">
+            Desteklenen yazılımlar: {SOFTWARE.join(", ")}. Discord botları için Node.js ve Python.
+          </p>
         </section>
 
-        {/* Karşılaştırma */}
-        <section className="mx-auto max-w-4xl px-6 py-16">
-          <p className="text-center text-xs font-semibold uppercase tracking-widest text-accent">Karşılaştırma</p>
-          <h2 className="mt-2 text-center text-3xl">Net karşılaştırma</h2>
-          <div className="card-mc mt-10 overflow-hidden">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-background/60 text-muted">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Özellik</th>
-                  <th className="px-4 py-3 font-medium text-accent">Hova Nodes</th>
-                  <th className="px-4 py-3 font-medium">Diğer firmalar</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {COMPARE.map(([f, us, them]) => (
-                  <tr key={f}>
-                    <td className="px-4 py-3">{f}</td>
-                    <td className="px-4 py-3 font-semibold text-accent">✔ {us}</td>
-                    <td className="px-4 py-3 text-muted">{them}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        {/* Farklar */}
+        <section className="mx-auto max-w-7xl px-3 pt-28 sm:px-6">
+          <h2 className="text-[34px] font-extrabold tracking-tight sm:text-[44px]">Neden Hova</h2>
+          <div className="card-mc mt-8 overflow-hidden">
+            <div className="hidden grid-cols-[1fr_1.3fr_1fr] gap-6 border-b border-border px-6 py-4 text-sm text-muted sm:grid">
+              <span />
+              <span className="font-semibold text-foreground">Hova Nodes</span>
+              <span>Sık karşılaşılan</span>
+            </div>
+            {REASONS.map(([k, us, them]) => (
+              <div key={k} className="grid gap-1 border-b border-border px-6 py-5 last:border-0 sm:grid-cols-[1fr_1.3fr_1fr] sm:gap-6">
+                <span className="text-[15px] font-semibold">{k}</span>
+                <span className="text-[15px]">{us}</span>
+                <span className="text-[15px] text-faint">{them}</span>
+              </div>
+            ))}
           </div>
         </section>
 
         {/* Vitrin */}
         {stats.listed.length > 0 && (
-          <section className="mx-auto max-w-6xl px-6 pb-16">
-            <div className="flex items-end justify-between">
-              <h2 className="text-2xl">Topluluk vitrini</h2>
-              <Link href="/sunucular" className="text-sm text-accent">Tüm sunucular →</Link>
+          <section className="mx-auto max-w-7xl px-3 pt-28 sm:px-6">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <h2 className="text-[34px] font-extrabold tracking-tight sm:text-[44px]">Şu an oynanan sunucular</h2>
+              <Link href="/sunucular" className="flex items-center gap-1.5 text-[15px] font-medium text-link hover:underline">
+                Tüm liste <Icon name="arrow" className="h-4 w-4" />
+              </Link>
             </div>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {stats.listed.map((s) => (
-                <Link key={s.id} href={`/sunucular/${s.id}`} className="card-mc p-4">
-                  <p className="font-semibold">{s.title}</p>
-                  <p className="mt-1 text-sm text-accent">{s.players ?? 0} / {s.max ?? "?"} oyuncu</p>
+                <Link key={s.id} href={`/sunucular/${s.id}`} className="row-item !rounded-[18px] !p-4">
+                  <span className="thumb-grass h-11 w-11 shrink-0 rounded-xl" />
+                  <span className="min-w-0">
+                    <span className="block truncate text-[15px] font-semibold">{s.title}</span>
+                    <span className="block text-sm text-muted">
+                      {s.players ?? 0} / {s.max ?? "?"} oyuncu
+                    </span>
+                  </span>
                 </Link>
               ))}
             </div>
           </section>
         )}
 
-        {/* SSS */}
-        <section id="sss" className="mx-auto max-w-3xl scroll-mt-20 px-6 py-16">
-          <h2 className="text-center text-3xl">Sıkça sorulan sorular</h2>
-          <div className="card-mc mt-8 divide-y divide-border">
+        {/* Sorular */}
+        <section id="sss" className="mx-auto grid max-w-7xl scroll-mt-28 gap-10 px-3 pt-28 sm:px-6 lg:grid-cols-[1fr_1.6fr]">
+          <div>
+            <h2 className="text-[34px] font-extrabold tracking-tight sm:text-[44px]">Sık sorulanlar</h2>
+            <p className="mt-4 text-[17px] leading-relaxed text-muted">Cevabını bulamadığın bir şey olursa panelden destek talebi aç, çoğunlukla aynı gün dönüyoruz.</p>
+            <Link href="/panel/destek/yeni" className="btn-mc-ghost mt-6">
+              Destek talebi aç
+            </Link>
+          </div>
+          <div className="space-y-2">
             {faqs.map((f) => (
-              <details key={f.q} className="p-5">
-                <summary className="cursor-pointer font-medium">{f.q}</summary>
-                <p className="mt-3 text-sm text-muted">{f.a}</p>
+              <details key={f.q} className="group rounded-[18px] border border-border bg-surface open:bg-surface-2">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-[16px] font-semibold [&::-webkit-details-marker]:hidden">
+                  {f.q}
+                  <Icon name="plus" className="h-5 w-5 shrink-0 text-muted transition group-open:rotate-45" />
+                </summary>
+                <p className="px-5 pb-5 text-[15px] leading-relaxed text-muted">{f.a}</p>
               </details>
             ))}
           </div>
         </section>
 
-        {/* Çağrı */}
-        <section className="mx-auto max-w-6xl px-6 pb-24">
-          <div className="card-mc relative overflow-hidden p-10 text-center">
-            <div className="grid-bg absolute inset-0 opacity-60" aria-hidden />
-            <div className="relative">
-              <h2 className="text-3xl">Sunucunu 30 saniyede aç</h2>
-              <p className="mt-2 text-muted">Üye ol, e-postanı onayla, kalıcı ücretsiz Minecraft sunucun hazır.</p>
-              <div className="mt-6 flex flex-wrap justify-center gap-3">
-                <Link href="/kayit" className="btn-mc px-6 py-3">Ücretsiz başla</Link>
-                <Link href="/panel/destek" className="btn-mc-ghost px-6 py-3">Destek</Link>
+        {/* Son çağrı */}
+        <section className="mx-auto max-w-7xl px-3 pt-28 pb-16 sm:px-6">
+          <div className="relative overflow-hidden rounded-[28px] bg-[#ececec] px-8 py-14 text-[#0a0a0a] sm:px-14">
+            <div className="dot-map pointer-events-none absolute inset-0" aria-hidden />
+            <div className="relative max-w-xl">
+              <h2 className="text-[34px] font-extrabold leading-tight tracking-tight sm:text-[44px]">İlk sunucun bizden.</h2>
+              <p className="mt-4 text-[17px] leading-relaxed text-[#333]">
+                Hesap aç, e-postanı onayla, ücretsiz Minecraft sunucun hemen kurulsun. Beğenirsen paketini istediğin zaman büyütürsün.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link href="/kayit" className="inline-flex items-center rounded-xl bg-[#0a0a0a] px-6 py-3.5 text-base font-semibold text-white hover:bg-black">
+                  Hesap aç
+                </Link>
+                <Link href="/giris" className="inline-flex items-center rounded-xl px-6 py-3.5 text-base font-semibold text-[#0a0a0a] ring-1 ring-black/15 hover:bg-black/5">
+                  Zaten hesabım var
+                </Link>
               </div>
             </div>
           </div>
