@@ -12,6 +12,7 @@ import { requireUser } from "@/lib/auth";
 import { getNumber } from "@/lib/settings";
 import { claimFreeServer } from "../actions";
 import { SoftwarePicker } from "@/components/software-picker";
+import { javaVersions } from "@/lib/mc-versions";
 import { defaultSoftwareId, softwareFor } from "@/lib/software";
 
 export const metadata = { title: "Ücretsiz sunucu" };
@@ -29,6 +30,7 @@ export default async function FreePage() {
         .where(and(eq(services.userId, user.id), eq(services.productId, product.id), ne(services.status, "terminated")))
     : [];
   const software = product ? await softwareFor(product) : [];
+  const versions = software.some((s) => s.versionVariable) ? await javaVersions() : [];
   const specs = (product?.specs ?? {}) as { memory?: number; cpu?: number; disk?: number };
 
   return (
@@ -81,7 +83,7 @@ export default async function FreePage() {
                   <p className="text-lg font-bold">Sunucunu oluştur</p>
                   <p className="mt-1 text-[15px] text-muted">Kurulum genelde bir dakikadan kısa sürer.</p>
                 </div>
-                <SoftwarePicker list={software} defaultId={product ? defaultSoftwareId(product, software) : null} compact />
+                <SoftwarePicker versions={versions} list={software.map(({ id, name, family, description, versionVariable }) => ({ id, name, family, description, versionVariable }))} defaultId={product ? defaultSoftwareId(product, software) : null} compact />
                 {domain && (
                   <Field label="Bağlantı adresi" hint="Oyuncuların sunucuna bu adresle bağlanır. Boş bırakırsan otomatik verilir.">
                     <SubdomainInput domain={domain} />

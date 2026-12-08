@@ -96,6 +96,18 @@ export default async function SoftwarePage({ searchParams }: { searchParams: Pro
               <Field label="Başlangıç komutu" hint="Boş = egg'in varsayılanı. Değiştirmen genelde gerekmez.">
                 <Input name="startup" defaultValue={current?.startup ?? ""} className="font-mono text-xs" />
               </Field>
+              <Field label="Sürüm değişkeni" hint="Müşterinin seçtiği Minecraft sürümü bu egg değişkenine yazılır. Boş = sürüm seçtirilmez. AUTO yazarsan egg'den tahmin edilir.">
+                {eggInfo ? (
+                  <Select name="versionVariable" defaultValue={current?.versionVariable ?? ""}>
+                    <option value="">Sürüm seçtirme</option>
+                    {eggInfo.variables.map((v) => (
+                      <option key={v.env_variable} value={v.env_variable}>{v.env_variable} ({v.name})</option>
+                    ))}
+                  </Select>
+                ) : (
+                  <Input name="versionVariable" defaultValue={current?.versionVariable ?? (current ? "" : "AUTO")} placeholder="MINECRAFT_VERSION" className="font-mono text-xs" />
+                )}
+              </Field>
               <Field label="Değişkenler" hint="Her satıra bir tane: DEĞİŞKEN=değer. Yazmadıkların egg varsayılanıyla kalır.">
                 <Textarea
                   name="environment"
@@ -159,6 +171,7 @@ export default async function SoftwarePage({ searchParams }: { searchParams: Pro
                   <p className="truncate text-[13px] text-muted">
                     {FAMILIES[r.family] ?? r.family} · {r.category === "minecraft" ? "Minecraft" : "Discord bot"}
                     {Object.keys(r.environment).length > 0 && ` · ${Object.keys(r.environment).length} değişken`}
+                    {r.versionVariable ? ` · sürüm: ${r.versionVariable}` : " · sürüm seçimi yok"}
                   </p>
                 </div>
                 <span className="hidden font-mono text-[13px] text-muted sm:block">

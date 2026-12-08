@@ -9,6 +9,7 @@ import { bool, num, str, type FormState } from "@/lib/form";
 import { audit } from "@/lib/notify";
 import * as ptero from "@/lib/providers/pterodactyl";
 import { firstPtero } from "@/lib/server-panel";
+import { guessVersionVariable } from "@/lib/mc-versions";
 import { FAMILIES, guessFamily, parseEnv } from "@/lib/software";
 
 const slugify = (s: string) =>
@@ -39,6 +40,7 @@ export async function saveSoftware(_: FormState, fd: FormData): Promise<FormStat
     dockerImage: str(fd, "dockerImage") || null,
     startup: str(fd, "startup") || null,
     environment: parseEnv(String(fd.get("environment") ?? "")),
+    versionVariable: str(fd, "versionVariable").replace(/[^A-Za-z0-9_]/g, "") || null,
     enabled: bool(fd, "enabled"),
     sortOrder: num(fd, "sortOrder") ?? 0,
   };
@@ -49,12 +51,15 @@ export async function saveSoftware(_: FormState, fd: FormData): Promise<FormStat
       if ((await ptero.apiVersion(cfg)) === 1 && !values.nestId) return { error: "Pterodactyl 1.x kullanıyorsun; Nest ID de gerekli." };
       const egg = await ptero.getEgg(cfg, values.nestId, eggId);
       const known = new Set(egg.variables.map((v) => v.env_variable));
+      if (values.versionVariable === "AUTO") values.versionVariable = guessVersionVariable([...known]);
+      if (values.versionVariable && !known.has(values.versionVariable)) return { error: `Sürüm değişkeni ${values.versionVariable} bu egg'de yok.` };
       const unknown = Object.keys(values.environment).filter((k) => !known.has(k));
       if (unknown.length) return { error: `Bu egg'de olmayan değişken: ${unknown.join(", ")}. Egg değişkenleri: ${[...known].join(", ") || "yok"}` };
     } catch (e) {
       if (e instanceof ptero.PteroError && e.status === 404) return { error: `Pterodactyl'de egg ${eggId} bulunamadı${values.nestId ? ` (nest ${values.nestId})` : ""}.` };
     }
   }
+  if (values.versionVariable === "AUTO") values.versionVariable = null;
   try {
     if (id) await db.update(serverSoftware).set(values).where(eq(serverSoftware.id, id));
     else await db.insert(serverSoftware).values(values);
@@ -94,7 +99,15 @@ export async function importEgg(_: FormState, fd: FormData): Promise<FormState> 
   let slug = slugify(name);
   const [taken] = await db.select({ id: serverSoftware.id }).from(serverSoftware).where(eq(serverSoftware.slug, slug));
   if (taken) slug = `${slug}-${eggId}`;
+  // Sürüm değişkenini egg'den tahmin et (MINECRAFT_VERSION, MC_VERSION ...)
+  let versionVariable: string | null = null;
+  const cfg = await firstPtero();
+  if (cfg) {
+    const egg = await ptero.getEgg(cfg, nestId, eggId).catch(() => null);
+    if (egg) versionVariable = guessVersionVariable(egg.variables.map((v) => v.env_variable));
+  }
   await db.insert(serverSoftware).values({
+    versionVariable,
     name,
     slug,
     nestId,

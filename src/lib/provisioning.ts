@@ -137,7 +137,7 @@ export async function provision(serviceId: string) {
         name: `${product.name} - ${user.email.split("@")[0]}`,
         userId: pteroUserId,
         nodeId: node.externalId,
-        specs: pteroSpecs(product, await getSoftware(service.softwareId)),
+        specs: pteroSpecs(product, await getSoftware(service.softwareId), service.gameVersion),
         externalId: service.id,
       });
       await db

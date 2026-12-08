@@ -1,4 +1,5 @@
-import { softwareFor } from "@/lib/software";
+import { getSoftware, softwareFor, supportsVersion } from "@/lib/software";
+import { javaVersions } from "@/lib/mc-versions";
 import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -18,7 +19,7 @@ import { decrypt } from "@/lib/crypto";
 import { ownedService } from "@/lib/ownership";
 import * as ptero from "@/lib/providers/pterodactyl";
 import { pteroContext } from "@/lib/server-panel";
-import { changeSoftware, deleteFile, saveFile, saveListing, saveStartup, setSubdomain, toggleCancel } from "./actions";
+import { changeSoftware, deleteFile, saveFile, saveListing, saveStartup, setSubdomain, toggleCancel, changeVersion } from "./actions";
 
 type Service = typeof services.$inferSelect;
 type Product = typeof products.$inferSelect;
@@ -266,7 +267,12 @@ export default async function ServicePage({
   const join = (name: string) => (dir === "/" ? "/" + name : dir + "/" + name);
   const crumbs = dir.split("/").filter(Boolean);
   const eggs = isMc ? await softwareFor(product) : [];
-  const currentSw = eggs.find((e) => e.id === service.softwareId);
+  const currentSw = eggs.find((e) => e.id === service.softwareId) ?? (await getSoftware(service.softwareId));
+  const versionVar = currentSw && supportsVersion(currentSw) ? currentSw.versionVariable! : null;
+  const versions = versionVar ? await javaVersions() : [];
+  const currentVersion = versionVar ? (startup.find((v) => v.env_variable === versionVar)?.server_value ?? service.gameVersion ?? "latest") : null;
+  // Sürüm ayrı kartta seçiliyor; genel değişken listesinde tekrar gösterme
+  if (versionVar) startup = startup.filter((v) => v.env_variable !== versionVar);
 
   return (
     <div className="space-y-6">
@@ -304,9 +310,30 @@ export default async function ServicePage({
         </Card>
       )}
 
-      {(startup.length > 0 || eggs.length > 1) && (
+      {(startup.length > 0 || eggs.length > 1 || versionVar) && (
         <Card title="Yazılım ve sürüm" icon="gear" description="Sunucu yazılımını ve oyun sürümünü buradan değiştirirsin">
           <div className="grid gap-6 lg:grid-cols-2">
+            {versionVar && (
+              <ActionForm
+                action={changeVersion}
+                submit="Sürümü değiştir"
+                resetOnSuccess={false}
+                className="space-y-4 rounded-2xl bg-panel p-5"
+                confirm="Sunucu seçtiğin sürümle yeniden kurulacak. Dünya dosyaların silinmez ama eski bir sürüme dönmek dünyayı bozabilir; önce yedek almanı öneririz. Devam edilsin mi?"
+              >
+                <input type="hidden" name="serviceId" value={service.id} />
+                <p className="text-[15px] font-semibold">Minecraft sürümü</p>
+                <p className="text-sm text-muted">
+                  Şu an: <span className="font-semibold text-foreground">{currentVersion === "latest" ? `En son (${versions[0] ?? "latest"})` : currentVersion}</span>
+                </p>
+                <Select name="gameVersion" defaultValue={currentVersion && versions.includes(currentVersion) ? currentVersion : "latest"}>
+                  <option value="latest">En son sürüm ({versions[0]})</option>
+                  {versions.map((v) => (
+                    <option key={v} value={v}>{v}</option>
+                  ))}
+                </Select>
+              </ActionForm>
+            )}
             {startup.length > 0 && (
               <ActionForm action={saveStartup} submit="Ayarları kaydet" resetOnSuccess={false} className="space-y-4">
                 <input type="hidden" name="serviceId" value={service.id} />

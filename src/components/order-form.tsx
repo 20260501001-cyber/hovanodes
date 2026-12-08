@@ -19,6 +19,7 @@ export function OrderForm({
   loggedIn,
   software = [],
   defaultSoftware = null,
+  versions = [],
 }: {
   product: Product;
   rate: number;
@@ -26,6 +27,7 @@ export function OrderForm({
   loggedIn: boolean;
   software?: Software[];
   defaultSoftware?: string | null;
+  versions?: string[];
 }) {
   const cycles = (Object.keys(CYCLES) as Cycle[]).filter((c) => product.pricesUsd[c] && product.polarProductIds[c]);
   const monthly = product.pricesUsd.monthly;
@@ -68,7 +70,7 @@ export function OrderForm({
               </div>
             </fieldset>
 
-            <SoftwarePicker list={software} defaultId={defaultSoftware} />
+            <SoftwarePicker list={software.map(({ id, name, family, description, versionVariable }) => ({ id, name, family, description, versionVariable }))} defaultId={defaultSoftware} versions={versions} />
 
             {domain && (
               <Field label="Bağlantı adresi" hint="Oyuncuların sunucuna bu adresle bağlanır. Sonradan panelden değiştirebilirsin.">

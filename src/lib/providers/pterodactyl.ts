@@ -153,9 +153,18 @@ export async function listEggGroups(cfg: PteroConfig): Promise<EggGroup[]> {
 
 /** Tek egg + değişkenleri. 2.x'te nestId kullanılmaz. */
 async function fetchEgg(cfg: PteroConfig, nestId: number, eggId: number) {
-  return (await apiVersion(cfg)) === 1 && nestId > 0
-    ? app<Obj<Egg>>(cfg, `/nests/${nestId}/eggs/${eggId}?include=variables`)
-    : app<Obj<Egg>>(cfg, `/eggs/${eggId}?include=variables`);
+  const v2 = () => app<Obj<Egg>>(cfg, `/eggs/${eggId}?include=variables`);
+  if ((await apiVersion(cfg)) === 2 || !nestId) return v2();
+  try {
+    return await app<Obj<Egg>>(cfg, `/nests/${nestId}/eggs/${eggId}?include=variables`);
+  } catch (e) {
+    // Panel bu arada 2.x'e yükseltilmiş olabilir: nest rotası yoksa 2.x yolunu dene
+    if (e instanceof PteroError && e.status === 404 && /route/i.test(e.body)) {
+      versionCache.set(cfg.baseUrl, { v: 2, at: Date.now() });
+      return v2();
+    }
+    throw e;
+  }
 }
 
 export async function getEgg(cfg: PteroConfig, nestId: number, eggId: number) {
@@ -217,6 +226,7 @@ export async function createServer(
 
 export const suspendServer = (cfg: PteroConfig, id: number) => app(cfg, `/servers/${id}/suspend`, { method: "POST" });
 export const unsuspendServer = (cfg: PteroConfig, id: number) => app(cfg, `/servers/${id}/unsuspend`, { method: "POST" });
+export const reinstallServer = (cfg: PteroConfig, id: number) => app(cfg, `/servers/${id}/reinstall`, { method: "POST" });
 export const deleteServer = (cfg: PteroConfig, id: number) => app(cfg, `/servers/${id}/force`, { method: "DELETE" });
 
 /* ---------- Client API (site içi panel) ---------- */

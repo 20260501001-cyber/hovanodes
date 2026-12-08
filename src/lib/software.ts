@@ -2,18 +2,12 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { products, serverSoftware } from "@/db/schema";
 import type * as ptero from "@/lib/providers/pterodactyl";
+import { supportsVersion } from "./software-shared";
+export { FAMILIES, supportsVersion } from "./software-shared";
 
 export type Software = typeof serverSoftware.$inferSelect;
 type Product = typeof products.$inferSelect;
 
-export const FAMILIES: Record<string, string> = {
-  java: "Java (eklentili)",
-  modded: "Modlu",
-  vanilla: "Vanilla",
-  bedrock: "Bedrock",
-  proxy: "Proxy",
-  other: "Diğer",
-};
 
 type SoftwareSpecs = { software?: string[]; defaultSoftware?: string };
 
@@ -41,7 +35,12 @@ export async function pickSoftware(product: Product, chosen: string): Promise<{ 
 }
 
 /** Kurulumda kullanılacak Pterodactyl ayarları: ürün kaynakları + seçilen yazılımın egg'i. */
-export function pteroSpecs(product: Product, sw: Software | null): ptero.PteroSpecs {
+/** Seçilen sürümü egg değişkenine yazar. */
+export function versionEnv(sw: Software | null, version: string | null | undefined): Record<string, string> {
+  return sw && supportsVersion(sw) && version ? { [sw.versionVariable!]: version } : {};
+}
+
+export function pteroSpecs(product: Product, sw: Software | null, version?: string | null): ptero.PteroSpecs {
   const s = product.specs as Partial<ptero.PteroSpecs>;
   const base = {
     memory: Number(s.memory ?? 1024),
@@ -59,7 +58,7 @@ export function pteroSpecs(product: Product, sw: Software | null): ptero.PteroSp
       eggId: sw.eggId,
       dockerImage: sw.dockerImage || undefined,
       startup: sw.startup || undefined,
-      environment: { ...(s.environment ?? {}), ...sw.environment },
+      environment: { ...(s.environment ?? {}), ...sw.environment, ...versionEnv(sw, version) },
     };
   }
   if (!s.nestId || !s.eggId) throw new Error("Ürüne yazılım (egg) atanmamış. Admin > Sunucu yazılımları bölümünden ekleyin.");

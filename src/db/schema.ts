@@ -157,6 +157,7 @@ export const serverSoftware = pgTable("server_software", {
   dockerImage: text("docker_image"), // boş = egg varsayılanı
   startup: text("startup"), // boş = egg varsayılanı
   environment: jsonb("environment").$type<Record<string, string>>().notNull().default({}), // egg değişkenlerinin üzerine yazılır
+  versionVariable: text("version_variable"), // oyun sürümünü tutan egg değişkeni (örn. MINECRAFT_VERSION); boş = sürüm seçilmez
   enabled: boolean("enabled").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),
   createdAt: createdAt(),
@@ -178,6 +179,7 @@ export const services = pgTable("services", {
   nodeId: uuid("node_id").references(() => nodes.id),
   status: serviceStatus("status").notNull().default("pending"),
   softwareId: uuid("software_id").references(() => serverSoftware.id, { onDelete: "set null" }),
+  gameVersion: text("game_version"), // müşterinin seçtiği Minecraft sürümü (null = en son)
   billingCycle: text("billing_cycle"), // null = ücretsiz
   externalId: text("external_id"), // Pterodactyl server id / Plesk subscription id
   externalIdentifier: text("external_identifier"), // Pterodactyl kısa uuid

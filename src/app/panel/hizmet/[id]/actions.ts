@@ -13,7 +13,8 @@ import { syncDns } from "@/lib/provisioning";
 import { pteroContext } from "@/lib/server-panel";
 import { setCancelAtPeriodEnd } from "@/lib/polar";
 import { audit } from "@/lib/notify";
-import { softwareFor } from "@/lib/software";
+import { getSoftware, softwareFor, supportsVersion, versionEnv } from "@/lib/software";
+import { validVersion } from "@/lib/mc-versions";
 
 const safePath = (p: string) => {
   const clean = "/" + p.replace(/\\/g, "/").split("/").filter((x) => x && x !== "..").join("/");
@@ -200,7 +201,8 @@ export async function changeSoftware(_: FormState, fd: FormData): Promise<FormSt
   if (!sw) return { error: "Geçerli bir yazılım seç." };
   if (sw.id === c.service.softwareId) return { ok: "Sunucu zaten bu yazılımla çalışıyor." };
   try {
-    await ptero.changeEgg(c.cfg, Number(c.service.externalId), sw);
+    // Seçili oyun sürümü yeni yazılımda da korunur
+    await ptero.changeEgg(c.cfg, Number(c.service.externalId), { ...sw, environment: { ...sw.environment, ...versionEnv(sw, c.service.gameVersion) } });
     await db.update(services).set({ softwareId: sw.id }).where(eq(services.id, c.service.id));
     await audit(c.service.userId, "server.software", `${c.service.id} ${sw.slug}`);
     revalidatePath(`/panel/hizmet/${c.service.id}`);
@@ -208,5 +210,32 @@ export async function changeSoftware(_: FormState, fd: FormData): Promise<FormSt
   } catch (e) {
     console.error("[software]", e);
     return { error: "Yazılım değiştirilemedi. Biraz sonra tekrar dene ya da destek talebi aç." };
+  }
+}
+
+/** Oyun sürümünü değiştirir: sürüm değişkenini yazar ve sunucuyu yeniden kurar (dünya dosyaları silinmez). */
+export async function changeVersion(_: FormState, fd: FormData): Promise<FormState> {
+  const c = await pteroContext(str(fd, "serviceId"));
+  if (!c || !c.service.externalId) return { error: "Sunucuya erişilemiyor." };
+  const sw = await getSoftware(c.service.softwareId);
+  if (!sw || !supportsVersion(sw)) return { error: "Bu yazılımda sürüm seçilemiyor." };
+  const version = str(fd, "gameVersion");
+  if (!validVersion(version)) return { error: "Geçerli bir sürüm seç." };
+  const key = sw.versionVariable!;
+  try {
+    // Önce müşteri değişkeni olarak dene; düzenlenemez ise egg ayarlarıyla birlikte yaz
+    const ok = await ptero.setStartupVariable(c.cfg, c.identifier, key, version).then(
+      () => true,
+      () => false,
+    );
+    if (ok) await ptero.reinstallServer(c.cfg, Number(c.service.externalId));
+    else await ptero.changeEgg(c.cfg, Number(c.service.externalId), { ...sw, environment: { ...sw.environment, [key]: version } });
+    await db.update(services).set({ gameVersion: version === "latest" ? null : version }).where(eq(services.id, c.service.id));
+    await audit(c.service.userId, "server.version", `${c.service.id} ${version}`);
+    revalidatePath(`/panel/hizmet/${c.service.id}`);
+    return { ok: `Sunucu ${version === "latest" ? "en son sürüme" : version + " sürümüne"} geçiriliyor. Kurulum birkaç dakika sürer.` };
+  } catch (e) {
+    console.error("[version]", e);
+    return { error: "Sürüm değiştirilemedi. Biraz sonra tekrar dene ya da destek talebi aç." };
   }
 }
