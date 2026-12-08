@@ -9,6 +9,8 @@ import { requireUser } from "@/lib/auth";
 import { subdomainDomain } from "@/lib/cloudflare";
 import { getBool, getNumber } from "@/lib/settings";
 import { startTrial } from "../actions";
+import { SoftwarePicker } from "@/components/software-picker";
+import { softwareFor } from "@/lib/software";
 
 export const metadata = { title: "Premium deneme" };
 
@@ -23,6 +25,7 @@ export default async function TrialPage() {
     .from(products)
     .where(and(eq(products.category, "minecraft"), eq(products.isFree, false), eq(products.visible, true)))
     .orderBy(asc(products.sortOrder));
+  const software = await softwareFor({ category: "minecraft", specs: {} });
 
   return (
     <>
@@ -55,6 +58,7 @@ export default async function TrialPage() {
                   );
                 })}
               </div>
+              <SoftwarePicker list={software} defaultId={software[0]?.id ?? null} />
               {domain && (
                 <Field label="Bağlantı adresi (isteğe bağlı)">
                   <SubdomainInput domain={domain} />

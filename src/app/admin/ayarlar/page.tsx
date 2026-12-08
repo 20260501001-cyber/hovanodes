@@ -20,7 +20,6 @@ const GROUPS: [string, string][] = [
   ["market.", "Pazar yeri ve bakiye"],
   ["wallet.", "Pazar yeri ve bakiye"],
   ["afk.", "AFK servisi"],
-  ["ptero.", "Sunucu yazılımları (Pterodactyl)"],
   ["cloudflare.", "Cloudflare (subdomain)"],
   ["abuse.", "Kötüye kullanım izleme"],
 ];

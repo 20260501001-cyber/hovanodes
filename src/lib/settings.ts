@@ -54,10 +54,6 @@ export const SETTING_DEFS = {
     label: 'Bakiye yükleme Polar ürünleri (JSON, örn. {"5":"prod_id","10":"prod_id"})',
     default: "{}",
   },
-  "ptero.softwareEggs": {
-    label: 'Panelden seçilebilen Minecraft yazılımları (JSON, ad: "nestId:eggId", örn. {"Paper":"1:3","Fabric":"1:16"})',
-    default: "{}",
-  },
   "cloudflare.apiToken": { label: "Cloudflare API token (DNS düzenleme yetkili)", default: "", secret: true },
   "cloudflare.zoneId": { label: "Cloudflare Zone ID", default: "" },
   "cloudflare.domain": { label: "Subdomain alan adı (örn. hovanodes.net)", default: "" },

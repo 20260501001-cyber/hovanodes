@@ -5,12 +5,28 @@ import { Field, Input } from "@/components/ui";
 import type { products } from "@/db/schema";
 import { specsOf } from "@/lib/catalog";
 import { CYCLES, formatTry, formatUsd, type Cycle } from "@/lib/currency";
+import type { Software } from "@/lib/software";
 import { Icon } from "./icons";
+import { SoftwarePicker } from "./software-picker";
 
 type Product = typeof products.$inferSelect;
 
 /** Sipariş yapılandırma: dönem seçimi, adres, kupon. Hem genel sipariş sayfasında hem panel marketinde kullanılır. */
-export function OrderForm({ product, rate, domain, loggedIn }: { product: Product; rate: number; domain: string | null; loggedIn: boolean }) {
+export function OrderForm({
+  product,
+  rate,
+  domain,
+  loggedIn,
+  software = [],
+  defaultSoftware = null,
+}: {
+  product: Product;
+  rate: number;
+  domain: string | null;
+  loggedIn: boolean;
+  software?: Software[];
+  defaultSoftware?: string | null;
+}) {
   const cycles = (Object.keys(CYCLES) as Cycle[]).filter((c) => product.pricesUsd[c] && product.polarProductIds[c]);
   const monthly = product.pricesUsd.monthly;
   const outOfStock = product.stock !== null && product.stock <= 0;
@@ -51,6 +67,8 @@ export function OrderForm({ product, rate, domain, loggedIn }: { product: Produc
                 })}
               </div>
             </fieldset>
+
+            <SoftwarePicker list={software} defaultId={defaultSoftware} />
 
             {domain && (
               <Field label="Bağlantı adresi" hint="Oyuncuların sunucuna bu adresle bağlanır. Sonradan panelden değiştirebilirsin.">

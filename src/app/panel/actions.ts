@@ -27,6 +27,7 @@ import { enqueue } from "@/lib/queue";
 import { freeClaimDecision } from "@/lib/rules";
 import { generateTotpSecret, hashPassword, isDisposableEmail, verifyPassword, verifyTotp } from "@/lib/security";
 import { getBool, getNumber, getSetting } from "@/lib/settings";
+import { pickSoftware } from "@/lib/software";
 
 /** Siparişte seçilen subdomain'i doğrular. Cloudflare ayarlı değilse null döner. */
 async function pickSubdomain(fd: FormData, category: string): Promise<{ name: string | null } | { error: string }> {
@@ -65,6 +66,8 @@ export async function placeOrder(_: FormState, fd: FormData): Promise<FormState>
 
   const sub = await pickSubdomain(fd, product.category);
   if ("error" in sub) return { error: sub.error };
+  const sw = await pickSoftware(product, str(fd, "software"));
+  if ("error" in sw) return { error: sw.error };
 
   let coupon: typeof coupons.$inferSelect | undefined;
   const code = str(fd, "coupon").toUpperCase();
@@ -83,7 +86,7 @@ export async function placeOrder(_: FormState, fd: FormData): Promise<FormState>
 
   const [service] = await db
     .insert(services)
-    .values({ userId: user.id, productId: product.id, billingCycle: cycle, domain, subdomain: sub.name })
+    .values({ userId: user.id, productId: product.id, billingCycle: cycle, domain, subdomain: sub.name, softwareId: sw.id })
     .returning();
   const [invoice] = await db
     .insert(invoices)
@@ -196,8 +199,10 @@ export async function claimFreeServer(_: FormState, fd: FormData): Promise<FormS
 
   const sub = await pickSubdomain(fd, "minecraft");
   if ("error" in sub) return { error: sub.error };
+  const sw = await pickSoftware(product, str(fd, "software"));
+  if ("error" in sw) return { error: sw.error };
   await db.insert(signupFingerprints).values({ userId: user.id, ip });
-  const [service] = await db.insert(services).values({ userId: user.id, productId: product.id, subdomain: sub.name }).returning();
+  const [service] = await db.insert(services).values({ userId: user.id, productId: product.id, subdomain: sub.name, softwareId: sw.id }).returning();
   if (decision.review) {
     await db.update(users).set({ flaggedForReview: true }).where(eq(users.id, user.id));
     await notifyDiscord(`🚩 Ücretsiz sunucu onay bekliyor (aynı cihaz): ${user.email}`);
@@ -315,11 +320,14 @@ export async function startTrial(_: FormState, fd: FormData): Promise<FormState>
   const hours = (await getNumber("trial.hours")) || 3;
   const sub = await pickSubdomain(fd, "minecraft");
   if ("error" in sub) return { error: sub.error };
+  const sw = await pickSoftware(product, str(fd, "software"));
+  if ("error" in sw) return { error: sw.error };
   const [service] = await db
     .insert(services)
     .values({
       userId: user.id,
       productId: product.id,
+      softwareId: sw.id,
       billingCycle: "trial",
       nextDueAt: new Date(Date.now() + hours * 3600_000),
       subdomain: sub.name,

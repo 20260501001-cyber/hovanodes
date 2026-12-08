@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { afkStats } from "@/lib/afk";
 import { getCatalog } from "@/lib/catalog";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Minecraft AFK Bot: 7/24 Çevrimiçi Kal",
   description:

@@ -4,18 +4,19 @@ import { ActionForm } from "@/components/action-form";
 import { Icon } from "@/components/icons";
 import { Card, Field, Input, PageTitle, Select, Textarea, btnGhost } from "@/components/ui";
 import { db } from "@/db";
-import { products } from "@/db/schema";
+import { products, serverSoftware } from "@/db/schema";
 import { requirePermission } from "@/lib/auth";
 import { CYCLES, formatUsd, type Cycle } from "@/lib/currency";
 import { hasSetting } from "@/lib/settings";
 import { saveProduct, syncPolarProducts } from "../actions";
 
 const EXAMPLES: Record<string, object> = {
-  minecraft: { nestId: 1, eggId: 3, memory: 4096, cpu: 100, disk: 25600, databases: 1, backups: 2, popular: false },
   web_hosting: { servicePlan: "Default Domain", sites: 1, diskGb: 10 },
-  discord_bot: { nestId: 5, eggId: 15, memory: 512, cpu: 50, disk: 2048, runtime: "Node.js" },
+  discord_bot: { runtime: "Node.js" },
   afk: { afkPlan: "plus", bots: 5, features: ["Hareket ve makro", "Proxy desteği"] },
 };
+const FORM_KEYS = ["memory", "disk", "cpu", "databases", "backups", "allocations", "popular", "software", "defaultSoftware"];
+const extraSpecs = (specs: Record<string, unknown>) => Object.fromEntries(Object.entries(specs).filter(([k]) => !FORM_KEYS.includes(k)));
 const CAT: Record<string, [string, string]> = {
   minecraft: ["Minecraft", "thumb-grass"],
   web_hosting: ["Web hosting", "thumb-web"],
@@ -31,6 +32,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const showForm = !!current || !!yeni;
   const polarReady = await hasSetting("polar.accessToken");
   const cycles = Object.keys(CYCLES) as Cycle[];
+  const softwareRows = await db.select().from(serverSoftware).orderBy(asc(serverSoftware.category), asc(serverSoftware.sortOrder));
+  const sp = (current?.specs ?? {}) as { memory?: number; disk?: number; cpu?: number; databases?: number; backups?: number; allocations?: number; popular?: boolean; software?: string[]; defaultSoftware?: string };
+  const chosenSw = new Set(sp.software ?? []);
 
   return (
     <div className="space-y-6">
@@ -98,14 +102,61 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
               </div>
             </div>
 
+            <div className="rounded-2xl border border-border bg-panel p-5">
+              <p className="text-sm font-semibold">Sunucu kaynakları</p>
+              <p className="mt-1 text-xs text-muted">Minecraft ve Discord bot paketleri için Pterodactyl limitleri. Web hosting ve AFK paketlerinde boş bırak.</p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
+                <Field label="RAM (GB)"><Input name="res_memory" type="number" step="0.5" min="0" defaultValue={sp.memory ? sp.memory / 1024 : ""} placeholder="4" /></Field>
+                <Field label="Disk (GB)"><Input name="res_disk" type="number" step="1" min="0" defaultValue={sp.disk ? sp.disk / 1024 : ""} placeholder="25" /></Field>
+                <Field label="CPU (%)"><Input name="res_cpu" type="number" min="0" defaultValue={sp.cpu ?? ""} placeholder="100" /></Field>
+                <Field label="Veritabanı"><Input name="res_databases" type="number" min="0" defaultValue={sp.databases ?? ""} placeholder="1" /></Field>
+                <Field label="Yedek"><Input name="res_backups" type="number" min="0" defaultValue={sp.backups ?? ""} placeholder="2" /></Field>
+                <Field label="Port"><Input name="res_allocations" type="number" min="0" defaultValue={sp.allocations ?? ""} placeholder="1" /></Field>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-border bg-panel p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-semibold">Seçilebilir yazılımlar</p>
+                <Link href="/admin/yazilimlar" className="text-xs text-link hover:underline">Yazılımları yönet</Link>
+              </div>
+              <p className="mt-1 text-xs text-muted">Müşteri sipariş verirken bunlardan birini seçer. Hiçbirini işaretlemezsen bu türdeki tüm açık yazılımlar sunulur.</p>
+              {softwareRows.length === 0 ? (
+                <p className="mt-3 text-sm text-gold">Henüz yazılım eklenmemiş. Önce Sunucu yazılımları sayfasından Pterodactyl egg&apos;lerini ekle.</p>
+              ) : (
+                <>
+                  <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                    {softwareRows.map((w) => (
+                      <label key={w.id} className="flex items-center gap-2.5 rounded-xl border border-border px-3 py-2 text-sm has-[:checked]:border-accent">
+                        <input type="checkbox" name="software" value={w.id} defaultChecked={chosenSw.has(w.id)} className="accent-[#4fd1a1]" />
+                        <span className="min-w-0 flex-1 truncate">{w.name}</span>
+                        <span className="text-[11px] text-faint">{w.category === "minecraft" ? "MC" : "Bot"}{!w.enabled && " · kapalı"}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <div className="mt-4 max-w-xs">
+                    <Field label="Varsayılan seçili yazılım">
+                      <Select name="defaultSoftware" defaultValue={sp.defaultSoftware ?? ""}>
+                        <option value="">İlk sıradaki</option>
+                        {softwareRows.map((w) => (
+                          <option key={w.id} value={w.id}>{w.name}</option>
+                        ))}
+                      </Select>
+                    </Field>
+                  </div>
+                </>
+              )}
+            </div>
+
             <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-              <Field label="Teknik özellikler (JSON)" hint="Minecraft ve bot: memory/disk MB, cpu %, Pterodactyl nestId/eggId. popular: true ise ana sayfada vurgulanır.">
-                <Textarea name="specs" rows={9} defaultValue={JSON.stringify(current?.specs ?? EXAMPLES.minecraft, null, 2)} className="text-xs" />
+              <Field label="Ek özellikler (JSON, isteğe bağlı)" hint="Web hosting için servicePlan, AFK için afkPlan gibi türe özel alanlar. Minecraft için genelde boş kalır.">
+                <Textarea name="specs" rows={6} defaultValue={JSON.stringify(extraSpecs(current?.specs ?? {}), null, 2)} className="font-mono text-xs" />
               </Field>
               <div className="space-y-4">
                 <Field label="Stok" hint="Boş = sınırsız"><Input name="stock" type="number" defaultValue={current?.stock ?? ""} /></Field>
                 <div className="space-y-2.5 rounded-2xl border border-border bg-panel p-4 text-sm">
                   <label className="flex items-center gap-2.5"><input type="checkbox" name="visible" defaultChecked={current?.visible ?? true} className="accent-[#4fd1a1]" /> Sitede görünür</label>
+                  <label className="flex items-center gap-2.5"><input type="checkbox" name="popular" defaultChecked={sp.popular ?? false} className="accent-[#4fd1a1]" /> Ana sayfada öne çıkar</label>
                   <label className="flex items-center gap-2.5"><input type="checkbox" name="isFree" defaultChecked={current?.isFree ?? false} className="accent-[#4fd1a1]" /> Ücretsiz paket (hesap başına 1)</label>
                   <label className="flex items-center gap-2.5"><input type="checkbox" name="syncPolar" defaultChecked={polarReady} disabled={!polarReady} className="accent-[#4fd1a1]" /> Kaydedince Polar&apos;a da gönder</label>
                 </div>
@@ -116,7 +167,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                 </details>
               </div>
             </div>
-            <p className="text-xs text-muted">Örnek özellikler: {Object.entries(EXAMPLES).map(([k, v]) => `${CAT[k][0]}: ${JSON.stringify(v)}`).join(" · ")}</p>
+            <p className="text-xs text-muted">Ek özellik örnekleri: {Object.entries(EXAMPLES).map(([k, v]) => `${CAT[k][0]}: ${JSON.stringify(v)}`).join(" · ")}</p>
           </ActionForm>
         </Card>
       )}

@@ -104,12 +104,24 @@ Sonra `systemctl restart wings`.
 
 **Bağlantılar ve node'lar** sayfasında:
 - **Pterodactyl:** Panel URL, Application API anahtarı (`ptla_`, tüm okuma/yazma izinleri) ve root admin hesabından Client API anahtarı (`ptlc_`). "Bağlantıyı test et" node ID'lerini gösterir.
-- **Plesk:** Panel URL (`https://sunucu:8443`) ve `plesk bin secret_key -c -ip-address <site sunucusu IP>` ile oluşturulan anahtar. Test, servis planlarını listeler.
-- **Node:** Her Pterodactyl node'u için Pterodactyl ID, satılabilir RAM/disk (MB). Ücretsiz sunucular ayrı node'a gitsin istersen "Ücretsiz sunucular bu node'a" işaretle. Plesk sunucusu için de bir node ekle (ID boş).
+- **Plesk:** Sunucu adresi olarak IP ya da alan adı yazman yeterli (port yazmazsan 8443). Giriş yöntemi iki türlü:
+  - **Kullanıcı adı ve şifre:** Plesk yönetici hesabı (genelde `admin`).
+  - **Secret key:** Plesk sunucusunda `plesk bin secret_key -c -ip-address <bu sitenin sunucu IP'si> -description hova`. Anahtar o IP'ye bağlıdır.
+  - Plesk kendi imzalı sertifika kullanıyorsa "SSL sertifikasını doğrula" kapalı kalsın. Panelde Let's Encrypt varsa açabilirsin.
+  - Kaydedince bağlantı hemen denenir: sunucu adı, Plesk sürümü, IP ve hizmet planları gösterilir. Plesk bağlantısı için node otomatik açılır.
+  - Plesk'te REST API açık olmalı (Plesk 17.8+, varsayılan açık) ve sitenin sunucusundan 8443 portuna erişim olmalı.
+- **Node:** Her Pterodactyl node'u için Pterodactyl ID, satılabilir RAM/disk (MB). Ücretsiz sunucular ayrı node'a gitsin istersen "Ücretsiz sunucular bu node'a" işaretle.
+
+**Sunucu yazılımları** sayfasında:
+- "Pterodactyl'den ekle" bölümü paneldeki tüm nest ve egg'leri listeler; Paper, Spigot, Vanilla, Fabric, Forge, Bedrock vb. hangisini satacaksan "Ekle"ye bas. Nest ve egg ID'si otomatik gelir.
+- İstersen "Elle ekle" ile nest ID / egg ID girersin. Docker image, başlangıç komutu ve değişkenler (`MINECRAFT_VERSION=latest` gibi) boş bırakılırsa egg varsayılanı kullanılır. Kaydederken egg'in panelde var olduğu ve değişkenlerin egg'e ait olduğu kontrol edilir.
+- Müşteri sipariş, ücretsiz sunucu ve deneme ekranlarında bu listeden seçim yapar, sunucu o egg ile kurulur. Sonradan hizmet sayfasından yazılımını değiştirebilir.
 
 **Ürünler** sayfasında her paket için:
-- Özellikler JSON: Minecraft için `nestId`, `eggId` (Pterodactyl'deki Paper/Forge egg'i), `memory`, `disk` (MB), `cpu` (%). Web için Plesk `servicePlan` adı.
-- Polar'da her paket ve dönem için **abonelik ürünü** oluştur, ürün ID'lerini `{"monthly": "..."}` şeklinde gir.
+- RAM, disk, CPU, veritabanı, yedek ve port sayısını kutulara gir.
+- "Seçilebilir yazılımlar"dan pakette sunulacakları işaretle ve varsayılanı seç. Hiçbirini işaretlemezsen o türdeki tüm açık yazılımlar sunulur.
+- Fiyatları gir; "Kaydedince Polar'a da gönder" açıksa Polar ürünleri otomatik oluşur.
+- Ana sayfa ürünleri her istekte veritabanından okur, değişiklik hemen görünür.
 
 ## 7. Subdomain (Cloudflare)
 

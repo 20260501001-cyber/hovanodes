@@ -8,6 +8,7 @@ import { audit, mailLayout, notifyDiscord, sendMail } from "./notify";
 import * as plesk from "./providers/plesk";
 import * as ptero from "./providers/pterodactyl";
 import { randomPassword } from "./security";
+import { getSoftware, pteroSpecs } from "./software";
 
 type ProviderRow = typeof providers.$inferSelect;
 type ServiceRow = typeof services.$inferSelect;
@@ -17,7 +18,13 @@ export function pteroConfig(p: ProviderRow): ptero.PteroConfig {
   return { baseUrl: p.baseUrl, apiKey: decrypt(p.apiKey), clientApiKey: p.clientApiKey ? decrypt(p.clientApiKey) : null };
 }
 export function pleskConfig(p: ProviderRow): plesk.PleskConfig {
-  return { baseUrl: p.baseUrl, apiKey: decrypt(p.apiKey) };
+  return {
+    baseUrl: p.baseUrl,
+    apiKey: decrypt(p.apiKey),
+    authMode: p.authMode === "password" ? "password" : "key",
+    username: p.username,
+    verifyTls: p.verifyTls,
+  };
 }
 
 export async function loadService(serviceId: string) {
@@ -130,7 +137,7 @@ export async function provision(serviceId: string) {
         name: `${product.name} - ${user.email.split("@")[0]}`,
         userId: pteroUserId,
         nodeId: node.externalId,
-        specs: product.specs as unknown as ptero.PteroSpecs,
+        specs: pteroSpecs(product, await getSoftware(service.softwareId)),
         externalId: service.id,
       });
       await db

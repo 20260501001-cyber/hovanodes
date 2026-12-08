@@ -50,51 +50,84 @@ export async function saveSettings(_: FormState, fd: FormData): Promise<FormStat
 
 /* ---------- Sağlayıcılar ve node'lar ---------- */
 
+/** Pterodactyl adresini https://panel.site.com biçimine getirir. */
+function normalizePteroUrl(raw: string) {
+  let v = raw.trim();
+  if (!v) return null;
+  if (!/^https?:\/\//i.test(v)) v = "https://" + v;
+  try {
+    const u = new URL(v);
+    return `${u.protocol}//${u.host}`;
+  } catch {
+    return null;
+  }
+}
+
+async function describeTest(p: typeof providers.$inferSelect): Promise<FormState> {
+  try {
+    if (p.type === "pterodactyl") {
+      const list = await ptero.listNodes(pteroConfig(p));
+      return { ok: `Bağlantı başarılı. Node'lar: ${list.map((n) => `${n.name} (ID ${n.id})`).join(", ") || "henüz yok"}` };
+    }
+    const t = await plesk.testConnection(pleskConfig(p));
+    return {
+      ok: `Bağlantı başarılı: ${t.hostname} (Plesk ${t.version})${t.ip ? `, IP ${t.ip}` : ""}. Hizmet planları: ${t.plans.join(", ") || "plan bulunamadı, Plesk'te en az bir hizmet planı oluştur"}`,
+    };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Bağlantı hatası" };
+  }
+}
+
 export async function saveProvider(_: FormState, fd: FormData): Promise<FormState> {
   const me = await requirePermission("settings.manage");
   const id = str(fd, "id");
-  const type = str(fd, "type") as "pterodactyl" | "plesk";
-  const values = {
-    type,
-    name: str(fd, "name"),
-    baseUrl: str(fd, "baseUrl").replace(/\/$/, ""),
-    enabled: bool(fd, "enabled"),
-  };
-  if (!values.name || !/^https?:\/\//.test(values.baseUrl)) return { error: "Ad ve geçerli bir URL girin." };
+  const type = (str(fd, "type") === "plesk" ? "plesk" : "pterodactyl") as "pterodactyl" | "plesk";
+  const baseUrl = type === "plesk" ? plesk.normalizePleskUrl(str(fd, "baseUrl")) : normalizePteroUrl(str(fd, "baseUrl"));
+  const name = str(fd, "name");
+  if (!name) return { error: "Bağlantıya bir ad ver." };
+  if (!baseUrl) return { error: type === "plesk" ? "Plesk sunucusunun IP adresini ya da alan adını gir." : "Panel adresini gir (örn. panel.siteadin.com)." };
+  const authMode = type === "plesk" && str(fd, "authMode") === "password" ? "password" : "key";
+  const username = authMode === "password" ? str(fd, "username") || "admin" : null;
+  const values = { type, name, baseUrl, enabled: bool(fd, "enabled"), authMode, username, verifyTls: type === "plesk" ? bool(fd, "verifyTls") : true };
   const apiKey = str(fd, "apiKey");
-  const clientApiKey = str(fd, "clientApiKey");
+  const clientApiKey = type === "pterodactyl" ? str(fd, "clientApiKey") : "";
+  if (type === "pterodactyl" && apiKey && !apiKey.startsWith("ptla_")) return { error: "Application API anahtarı ptla_ ile başlar. Admin > Application API sayfasından oluştur." };
+  if (clientApiKey && !clientApiKey.startsWith("ptlc_")) return { error: "Client API anahtarı ptlc_ ile başlar. Hesap > API Credentials sayfasından oluştur." };
+
+  let row: typeof providers.$inferSelect;
   if (id) {
-    await db
+    [row] = await db
       .update(providers)
       .set({
         ...values,
         ...(apiKey ? { apiKey: encrypt(apiKey) } : {}),
         ...(clientApiKey ? { clientApiKey: encrypt(clientApiKey) } : {}),
       })
-      .where(eq(providers.id, id));
+      .where(eq(providers.id, id))
+      .returning();
   } else {
-    if (!apiKey) return { error: "API anahtarı gerekli." };
-    await db.insert(providers).values({ ...values, apiKey: encrypt(apiKey), clientApiKey: clientApiKey ? encrypt(clientApiKey) : null });
+    if (!apiKey) return { error: type === "plesk" ? (authMode === "password" ? "Plesk şifresini gir." : "Plesk secret key'i gir.") : "Application API anahtarını gir." };
+    [row] = await db
+      .insert(providers)
+      .values({ ...values, apiKey: encrypt(apiKey), clientApiKey: clientApiKey ? encrypt(clientApiKey) : null })
+      .returning();
+  }
+  // Plesk'te node kavramı yok; sipariş akışı için bağlantıya bir kayıt açılır.
+  if (!id && type === "plesk") {
+    await db.insert(nodes).values({ providerId: row.id, name: name, location: "TR", memoryMb: 1_000_000, diskMb: 10_000_000 });
   }
   await audit(me.id, id ? "provider.update" : "provider.create", values.name);
   revalidatePath("/admin/saglayicilar");
-  return { ok: "Kaydedildi." };
+  // Kaydettikten sonra bağlantıyı hemen dene, sonucu göster.
+  const t = await describeTest(row);
+  return t?.ok ? { ok: "Kaydedildi. " + t.ok } : { error: "Kaydedildi ama bağlantı kurulamadı: " + (t?.error ?? "bilinmeyen hata") };
 }
 
 export async function testProvider(id: string): Promise<FormState> {
   await requirePermission("settings.manage");
   const [p] = await db.select().from(providers).where(eq(providers.id, id));
   if (!p) return { error: "Bulunamadı." };
-  try {
-    if (p.type === "pterodactyl") {
-      const list = await ptero.listNodes(pteroConfig(p));
-      return { ok: `Bağlantı başarılı. Node'lar: ${list.map((n) => `${n.name} (ID ${n.id})`).join(", ") || "yok"}` };
-    }
-    const plans = await plesk.listServicePlans(pleskConfig(p));
-    return { ok: `Bağlantı başarılı. Planlar: ${plans.join(", ") || "yok"}` };
-  } catch (e) {
-    return { error: e instanceof Error ? e.message : "Bağlantı hatası" };
-  }
+  return describeTest(p);
 }
 
 export async function deleteProvider(id: string) {
@@ -136,6 +169,8 @@ export async function deleteNode(id: string) {
 
 /* ---------- Ürünler ---------- */
 
+const PRODUCT_FORM_KEYS = ["memory", "disk", "cpu", "databases", "backups", "allocations", "popular", "software", "defaultSoftware"];
+
 export async function saveProduct(_: FormState, fd: FormData): Promise<FormState> {
   const me = await requirePermission("products.manage");
   const id = str(fd, "id");
@@ -146,6 +181,30 @@ export async function saveProduct(_: FormState, fd: FormData): Promise<FormState
   } catch {
     return { error: "Özellikler (JSON) alanı hatalı. Virgülleri ve tırnakları kontrol et." };
   }
+  // Kaynaklar ve yazılımlar formdaki ayrı kutulardan gelir; JSON yalnızca ek özellikler içindir.
+  for (const k of PRODUCT_FORM_KEYS) delete specs[k];
+  const gb = (k: string) => {
+    const v = num(fd, k);
+    return v !== null && v > 0 ? Math.round(v * 1024) : undefined;
+  };
+  const int = (k: string) => {
+    const v = num(fd, k);
+    return v !== null && v >= 0 ? Math.round(v) : undefined;
+  };
+  const resources: Record<string, unknown> = {
+    memory: gb("res_memory"),
+    disk: gb("res_disk"),
+    cpu: int("res_cpu"),
+    databases: int("res_databases"),
+    backups: int("res_backups"),
+    allocations: int("res_allocations"),
+  };
+  for (const [k, v] of Object.entries(resources)) if (v !== undefined) specs[k] = v;
+  if (bool(fd, "popular")) specs.popular = true;
+  const software = fd.getAll("software").map(String).filter(Boolean);
+  if (software.length) specs.software = software;
+  const defSw = str(fd, "defaultSoftware");
+  if (defSw && (!software.length || software.includes(defSw))) specs.defaultSoftware = defSw;
   // Fiyatlar artık ayrı kutulardan gelir; boş bırakılan dönem satılmaz.
   const pricesUsd: Record<string, number> = {};
   for (const c of ["monthly", "quarterly", "yearly"]) {

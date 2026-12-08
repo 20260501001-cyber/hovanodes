@@ -3,7 +3,7 @@
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { services } from "@/db/schema";
+import { products, services } from "@/db/schema";
 import { dnsExists, subdomainDomain, validSubdomain } from "@/lib/cloudflare";
 import { bool, str, type FormState } from "@/lib/form";
 import { LOADERS, resolveDownload, searchMods, type Loader, type ModHit } from "@/lib/modrinth";
@@ -13,7 +13,7 @@ import { syncDns } from "@/lib/provisioning";
 import { pteroContext } from "@/lib/server-panel";
 import { setCancelAtPeriodEnd } from "@/lib/polar";
 import { audit } from "@/lib/notify";
-import { getSetting } from "@/lib/settings";
+import { softwareFor } from "@/lib/software";
 
 const safePath = (p: string) => {
   const clean = "/" + p.replace(/\\/g, "/").split("/").filter((x) => x && x !== "..").join("/");
@@ -169,21 +169,6 @@ export async function toggleCancel(_: FormState, fd: FormData): Promise<FormStat
   return { ok: cancel ? "İptal talebin alındı. Hizmet dönem sonuna kadar çalışmaya devam eder." : "İptal geri alındı, hizmetin yenilenmeye devam edecek." };
 }
 
-/** Seçilebilir yazılım listesi (Admin > Ayarlar > Sunucu yazılımları). */
-export async function softwareEggs(): Promise<Record<string, [number, number]>> {
-  try {
-    const raw = JSON.parse((await getSetting("ptero.softwareEggs")) || "{}") as Record<string, string>;
-    const out: Record<string, [number, number]> = {};
-    for (const [name, v] of Object.entries(raw)) {
-      const [n, e] = String(v).split(":").map(Number);
-      if (n > 0 && e > 0) out[name.slice(0, 40)] = [n, e];
-    }
-    return out;
-  } catch {
-    return {};
-  }
-}
-
 /** Başlangıç değişkenlerini (sürüm vb.) kaydeder. Sadece düzenlenebilir olanlar gönderilir. */
 export async function saveStartup(_: FormState, fd: FormData): Promise<FormState> {
   const c = await pteroContext(str(fd, "serviceId"));
@@ -210,13 +195,16 @@ export async function saveStartup(_: FormState, fd: FormData): Promise<FormState
 export async function changeSoftware(_: FormState, fd: FormData): Promise<FormState> {
   const c = await pteroContext(str(fd, "serviceId"));
   if (!c || !c.service.externalId) return { error: "Sunucuya erişilemiyor." };
-  const eggs = await softwareEggs();
-  const pick = eggs[str(fd, "software")];
-  if (!pick) return { error: "Geçerli bir yazılım seç." };
+  const [product] = await db.select().from(products).where(eq(products.id, c.service.productId));
+  const sw = product ? (await softwareFor(product)).find((x) => x.id === str(fd, "software")) : undefined;
+  if (!sw) return { error: "Geçerli bir yazılım seç." };
+  if (sw.id === c.service.softwareId) return { ok: "Sunucu zaten bu yazılımla çalışıyor." };
   try {
-    await ptero.changeEgg(c.cfg, Number(c.service.externalId), pick[0], pick[1]);
-    await audit(c.service.userId, "server.software", `${c.service.id} ${str(fd, "software")}`);
-    return { ok: "Yazılım değiştiriliyor. Kurulum birkaç dakika sürer, bittiğinde sunucuyu başlatabilirsin." };
+    await ptero.changeEgg(c.cfg, Number(c.service.externalId), sw);
+    await db.update(services).set({ softwareId: sw.id }).where(eq(services.id, c.service.id));
+    await audit(c.service.userId, "server.software", `${c.service.id} ${sw.slug}`);
+    revalidatePath(`/panel/hizmet/${c.service.id}`);
+    return { ok: `${sw.name} kuruluyor. Kurulum birkaç dakika sürer, bittiğinde sunucuyu başlatabilirsin.` };
   } catch (e) {
     console.error("[software]", e);
     return { error: "Yazılım değiştirilemedi. Biraz sonra tekrar dene ya da destek talebi aç." };

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { nodes, providers, services } from "@/db/schema";
 import { ownedService } from "./ownership";
@@ -16,4 +16,10 @@ export async function pteroContext(serviceId: string) {
   if (!row || row.provider.type !== "pterodactyl") return null;
   await db.update(services).set({ lastActivityAt: new Date() }).where(eq(services.id, s.id));
   return { cfg: pteroConfig(row.provider), identifier: s.externalIdentifier, service: s };
+}
+
+/** İlk açık Pterodactyl bağlantısı (admin egg listesi ve kontrolleri için). */
+export async function firstPtero() {
+  const [p] = await db.select().from(providers).where(and(eq(providers.type, "pterodactyl"), eq(providers.enabled, true)));
+  return p ? pteroConfig(p) : null;
 }

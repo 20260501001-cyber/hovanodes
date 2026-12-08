@@ -98,6 +98,10 @@ export const providers = pgTable("providers", {
   baseUrl: text("base_url").notNull(),
   apiKey: text("api_key").notNull(), // şifreli
   clientApiKey: text("client_api_key"), // Pterodactyl site içi konsol için, şifreli
+  // Plesk: "key" = X-API-Key (secret key), "password" = yönetici kullanıcı adı + şifre (Basic auth; apiKey alanında şifre saklanır)
+  authMode: text("auth_mode").notNull().default("key"),
+  username: text("username"),
+  verifyTls: boolean("verify_tls").notNull().default(true), // Plesk 8443 çoğu zaman self-signed sertifika kullanır
   enabled: boolean("enabled").notNull().default(true),
   createdAt: createdAt(),
 });
@@ -140,6 +144,24 @@ export const products = pgTable("products", {
   updatedAt: updatedAt(),
 });
 
+/** Pterodactyl yazılımları (egg). Müşteri sipariş verirken bunlardan birini seçer, sunucu o egg ile kurulur. */
+export const serverSoftware = pgTable("server_software", {
+  id: id(),
+  category: productCategory("category").notNull().default("minecraft"),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  family: text("family").notNull().default("java"), // java | bedrock | modded | proxy | other (gruplama)
+  description: text("description"),
+  nestId: integer("nest_id").notNull(),
+  eggId: integer("egg_id").notNull(),
+  dockerImage: text("docker_image"), // boş = egg varsayılanı
+  startup: text("startup"), // boş = egg varsayılanı
+  environment: jsonb("environment").$type<Record<string, string>>().notNull().default({}), // egg değişkenlerinin üzerine yazılır
+  enabled: boolean("enabled").notNull().default(true),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: createdAt(),
+});
+
 export const serviceStatus = pgEnum("service_status", [
   "pending",
   "provisioning",
@@ -155,6 +177,7 @@ export const services = pgTable("services", {
   productId: uuid("product_id").notNull().references(() => products.id),
   nodeId: uuid("node_id").references(() => nodes.id),
   status: serviceStatus("status").notNull().default("pending"),
+  softwareId: uuid("software_id").references(() => serverSoftware.id, { onDelete: "set null" }),
   billingCycle: text("billing_cycle"), // null = ücretsiz
   externalId: text("external_id"), // Pterodactyl server id / Plesk subscription id
   externalIdentifier: text("external_identifier"), // Pterodactyl kısa uuid

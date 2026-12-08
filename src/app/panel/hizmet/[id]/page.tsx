@@ -1,3 +1,4 @@
+import { softwareFor } from "@/lib/software";
 import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -17,7 +18,7 @@ import { decrypt } from "@/lib/crypto";
 import { ownedService } from "@/lib/ownership";
 import * as ptero from "@/lib/providers/pterodactyl";
 import { pteroContext } from "@/lib/server-panel";
-import { changeSoftware, deleteFile, saveFile, saveListing, saveStartup, setSubdomain, softwareEggs, toggleCancel } from "./actions";
+import { changeSoftware, deleteFile, saveFile, saveListing, saveStartup, setSubdomain, toggleCancel } from "./actions";
 
 type Service = typeof services.$inferSelect;
 type Product = typeof products.$inferSelect;
@@ -264,7 +265,8 @@ export default async function ServicePage({
   const parent = dir === "/" ? null : dir.split("/").slice(0, -1).join("/") || "/";
   const join = (name: string) => (dir === "/" ? "/" + name : dir + "/" + name);
   const crumbs = dir.split("/").filter(Boolean);
-  const eggs = isMc ? Object.keys(await softwareEggs()) : [];
+  const eggs = isMc ? await softwareFor(product) : [];
+  const currentSw = eggs.find((e) => e.id === service.softwareId);
 
   return (
     <div className="space-y-6">
@@ -302,7 +304,7 @@ export default async function ServicePage({
         </Card>
       )}
 
-      {(startup.length > 0 || eggs.length > 0) && (
+      {(startup.length > 0 || eggs.length > 1) && (
         <Card title="Yazılım ve sürüm" icon="gear" description="Sunucu yazılımını ve oyun sürümünü buradan değiştirirsin">
           <div className="grid gap-6 lg:grid-cols-2">
             {startup.length > 0 && (
@@ -315,7 +317,7 @@ export default async function ServicePage({
                 ))}
               </ActionForm>
             )}
-            {eggs.length > 0 && (
+            {eggs.length > 1 && (
               <ActionForm
                 action={changeSoftware}
                 submit="Yazılımı değiştir"
@@ -329,9 +331,10 @@ export default async function ServicePage({
                 <p className="text-sm leading-relaxed text-muted">
                   Örneğin Paper&apos;dan Fabric&apos;e geçmek için. Sunucu yeniden kurulur; dünya dosyaların yerinde kalır, ancak bazı eklentiler yeni yazılımla çalışmayabilir.
                 </p>
-                <Select name="software" defaultValue={eggs[0]}>
+                {currentSw && <p className="text-sm">Şu an: <span className="font-semibold">{currentSw.name}</span></p>}
+                <Select name="software" defaultValue={currentSw?.id ?? eggs[0]?.id}>
                   {eggs.map((e) => (
-                    <option key={e} value={e}>{e}</option>
+                    <option key={e.id} value={e.id}>{e.name}</option>
                   ))}
                 </Select>
               </ActionForm>

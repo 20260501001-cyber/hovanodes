@@ -59,6 +59,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         item("/admin/faturalar", "Faturalar", "file", "billing.manage"),
         item("/admin/kuponlar", "Kuponlar", "tag", "billing.manage"),
         item("/admin/urunler", "Ürünler", "box", "products.manage"),
+        item("/admin/yazilimlar", "Sunucu yazılımları", "gear", "products.manage"),
         item("/admin/pazar", "Pazar yeri", "store", "products.manage", (pendingItems ?? 0) + (pendingWd ?? 0) || undefined),
       ],
     },

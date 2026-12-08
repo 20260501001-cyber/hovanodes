@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import Link from "next/link";
 import { PackageTabs, type PlanCard } from "@/components/home-client";
 import { Icon, type IconName } from "@/components/icons";
@@ -6,12 +6,12 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { faqs } from "@/content/home";
 import { db } from "@/db";
-import { services, users } from "@/db/schema";
+import { serverSoftware, services, users } from "@/db/schema";
 import { afkStats } from "@/lib/afk";
 import { getCatalog, specsOf } from "@/lib/catalog";
 
-// Paketler ve istatistikler adminden/veritabanından gelir; sayfa 60 saniyede bir yenilenir.
-export const revalidate = 60;
+// Paketler, yazılımlar ve istatistikler her istekte veritabanından okunur; adminde yapılan değişiklik anında yansır.
+export const dynamic = "force-dynamic";
 
 const BASE = process.env.APP_URL ?? "https://hovanodes.com";
 
@@ -26,7 +26,6 @@ const SOFTWARE_INFO: [string, string][] = [
   ["Velocity", "Birden çok sunucuyu bağla"],
   ["Vanilla", "Hiç dokunulmamış Minecraft"],
 ];
-const SOFTWARE = SOFTWARE_INFO.map(([n]) => n);
 
 const FALLBACK: Record<string, PlanCard[]> = {
   minecraft: [
@@ -70,7 +69,15 @@ async function loadData() {
     // veritabanı yok (build sırasında)
   }
   const afk = await afkStats();
-  return { groups: Object.keys(groups).length ? groups : FALLBACK, stats, afkOnline: afk?.online ?? 0 };
+  // Adminde eklenen yazılımlar; henüz yoksa tanıtım listesi gösterilir.
+  const sw = await db
+    .select({ name: serverSoftware.name, description: serverSoftware.description })
+    .from(serverSoftware)
+    .where(and(eq(serverSoftware.enabled, true), eq(serverSoftware.category, "minecraft")))
+    .orderBy(asc(serverSoftware.sortOrder))
+    .catch(() => []);
+  const software: [string, string][] = sw.length ? sw.map((x) => [x.name, x.description ?? ""]) : SOFTWARE_INFO;
+  return { groups: Object.keys(groups).length ? groups : FALLBACK, stats, afkOnline: afk?.online ?? 0, software };
 }
 
 
@@ -174,7 +181,7 @@ function MiniRow({ icon, title, sub, action }: { icon: IconName; title: string; 
 }
 
 export default async function Home() {
-  const { groups, stats, afkOnline } = await loadData();
+  const { groups, stats, afkOnline, software } = await loadData();
   const fmt = (n: number) => n.toLocaleString("tr-TR");
   return (
     <>
@@ -221,7 +228,7 @@ export default async function Home() {
             : [
                 ["Başlangıç", "₺0", "Kalıcı ücretsiz sunucu, kart bilgisi yok"],
                 ["Kurulum", "~30 sn", "Ödeme onaylanınca otomatik açılır"],
-                ["Yazılım", `${SOFTWARE.length}+`, "Paper'dan NeoForge'a, panelden seçilir"],
+                ["Yazılım", `${software.length}`, "Sipariş verirken seçilir, panelden değiştirilir"],
                 ["İade", "3 gün", "İlk siparişte sebep sormadan"],
               ]
           ).map(([l, v, d], i) =>
@@ -384,7 +391,7 @@ export default async function Home() {
               </p>
             </div>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {SOFTWARE_INFO.map(([name, note]) => (
+              {software.map(([name, note]) => (
                 <li key={name} className="rounded-2xl border border-border bg-surface px-4 py-3.5">
                   <p className="text-[15px] font-semibold">{name}</p>
                   <p className="mt-0.5 text-[13px] text-muted">{note}</p>

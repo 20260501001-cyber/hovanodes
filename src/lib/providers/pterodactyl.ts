@@ -74,12 +74,47 @@ export async function freeAllocation(cfg: PteroConfig, nodeId: number): Promise<
   throw new Error(`Node ${nodeId} üzerinde boş port (allocation) yok`);
 }
 
-type EggVar = { env_variable: string; default_value: string };
-type Egg = {
+export type EggVar = {
+  name: string;
+  description: string;
+  env_variable: string;
+  default_value: string;
+  user_viewable: boolean;
+  user_editable: boolean;
+  rules: string;
+};
+export type Egg = {
+  id: number;
+  nest: number;
+  name: string;
+  description: string | null;
   docker_image: string;
+  docker_images?: Record<string, string>;
   startup: string;
   relationships?: { variables?: { data: Obj<EggVar>[] } };
 };
+
+export async function listNests(cfg: PteroConfig) {
+  const r = await app<List<{ id: number; name: string; description: string | null }>>(cfg, "/nests?per_page=100");
+  return r.data.map((d) => d.attributes);
+}
+
+export async function listEggs(cfg: PteroConfig, nestId: number) {
+  const r = await app<List<Egg>>(cfg, `/nests/${nestId}/eggs?per_page=100`);
+  return r.data.map((d) => d.attributes);
+}
+
+export async function getEgg(cfg: PteroConfig, nestId: number, eggId: number) {
+  const r = await app<Obj<Egg>>(cfg, `/nests/${nestId}/eggs/${eggId}?include=variables`);
+  return { ...r.attributes, variables: (r.attributes.relationships?.variables?.data ?? []).map((v) => v.attributes) };
+}
+
+/** Egg değişkenlerinin varsayılanları + bizim üzerine yazdıklarımız. */
+function eggEnvironment(egg: Obj<Egg>, overrides?: Record<string, string>) {
+  const env: Record<string, string> = {};
+  for (const v of egg.attributes.relationships?.variables?.data ?? []) env[v.attributes.env_variable] = v.attributes.default_value ?? "";
+  return Object.assign(env, overrides ?? {});
+}
 
 export type PteroSpecs = {
   nestId: number;
@@ -92,6 +127,7 @@ export type PteroSpecs = {
   backups?: number;
   allocations?: number;
   dockerImage?: string;
+  startup?: string;
   environment?: Record<string, string>;
 };
 
@@ -100,11 +136,7 @@ export async function createServer(
   p: { name: string; userId: number; nodeId: number; specs: PteroSpecs; externalId: string },
 ) {
   const egg = await app<Obj<Egg>>(cfg, `/nests/${p.specs.nestId}/eggs/${p.specs.eggId}?include=variables`);
-  const env: Record<string, string> = {};
-  for (const v of egg.attributes.relationships?.variables?.data ?? []) {
-    env[v.attributes.env_variable] = v.attributes.default_value ?? "";
-  }
-  Object.assign(env, p.specs.environment ?? {});
+  const env = eggEnvironment(egg, p.specs.environment);
   const allocation = await freeAllocation(cfg, p.nodeId);
   const server = await app<Obj<{ id: number; identifier: string; uuid: string }>>(cfg, "/servers", {
     method: "POST",
@@ -113,7 +145,7 @@ export async function createServer(
       user: p.userId,
       egg: p.specs.eggId,
       docker_image: p.specs.dockerImage || egg.attributes.docker_image,
-      startup: egg.attributes.startup,
+      startup: p.specs.startup || egg.attributes.startup,
       environment: env,
       limits: { memory: p.specs.memory, swap: p.specs.swap ?? 0, disk: p.specs.disk, io: 500, cpu: p.specs.cpu },
       feature_limits: {
@@ -250,13 +282,21 @@ export const setStartupVariable = (cfg: PteroConfig, identifier: string, key: st
   client(cfg, `/servers/${identifier}/startup/variable`, { method: "PUT", body: JSON.stringify({ key, value }) });
 
 /** Sunucunun yazılımını (egg) değiştirir ve yeniden kurulumu başlatır. Dosyalar silinmez, kurulum betiği yeni jar'ı indirir. */
-export async function changeEgg(cfg: PteroConfig, serverId: number, nestId: number, eggId: number) {
-  const egg = await app<Obj<Egg>>(cfg, `/nests/${nestId}/eggs/${eggId}?include=variables`);
-  const env: Record<string, string> = {};
-  for (const v of egg.attributes.relationships?.variables?.data ?? []) env[v.attributes.env_variable] = v.attributes.default_value ?? "";
+export async function changeEgg(
+  cfg: PteroConfig,
+  serverId: number,
+  sw: { nestId: number; eggId: number; dockerImage?: string | null; startup?: string | null; environment?: Record<string, string> },
+) {
+  const egg = await app<Obj<Egg>>(cfg, `/nests/${sw.nestId}/eggs/${sw.eggId}?include=variables`);
   await app(cfg, `/servers/${serverId}/startup`, {
     method: "PATCH",
-    body: JSON.stringify({ startup: egg.attributes.startup, environment: env, egg: eggId, image: egg.attributes.docker_image, skip_scripts: false }),
+    body: JSON.stringify({
+      startup: sw.startup || egg.attributes.startup,
+      environment: eggEnvironment(egg, sw.environment),
+      egg: sw.eggId,
+      image: sw.dockerImage || egg.attributes.docker_image,
+      skip_scripts: false,
+    }),
   });
   await app(cfg, `/servers/${serverId}/reinstall`, { method: "POST" });
 }
