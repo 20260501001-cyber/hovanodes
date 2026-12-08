@@ -62,6 +62,14 @@ export const sessions = pgTable("sessions", {
 });
 
 // Kayıt ve giriş izleri: IP / cihaz parmak izi ile çoklu hesap tespiti
+export const emailTokens = pgTable("email_tokens", {
+  id: text("id").primaryKey(), // sha256(token)
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  purpose: text("purpose").notNull(), // "verify" | "reset"
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+});
+
 export const signupFingerprints = pgTable("signup_fingerprints", {
   id: id(),
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -151,6 +159,9 @@ export const services = pgTable("services", {
   externalId: text("external_id"), // Pterodactyl server id / Plesk subscription id
   externalIdentifier: text("external_identifier"), // Pterodactyl kısa uuid
   polarSubscriptionId: text("polar_subscription_id"),
+  domain: text("domain"), // web hosting
+  credentials: text("credentials"), // şifreli JSON (Plesk giriş bilgisi)
+  reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
   nextDueAt: timestamp("next_due_at", { withTimezone: true }),
   suspendedAt: timestamp("suspended_at", { withTimezone: true }),
   suspendReason: text("suspend_reason"),
@@ -173,7 +184,7 @@ export const invoices = pgTable("invoices", {
   tryRate: numeric("try_rate", { precision: 12, scale: 4 }), // gösterim anındaki kur
   couponId: uuid("coupon_id"),
   polarCheckoutId: text("polar_checkout_id"),
-  polarOrderId: text("polar_order_id"),
+  polarOrderId: text("polar_order_id").unique(),
   dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
   paidAt: timestamp("paid_at", { withTimezone: true }),
   createdAt: createdAt(),
@@ -184,6 +195,7 @@ export const coupons = pgTable("coupons", {
   code: text("code").notNull().unique(),
   percentOff: integer("percent_off"),
   amountOffUsd: numeric("amount_off_usd", { precision: 12, scale: 2 }),
+  polarDiscountId: text("polar_discount_id"), // Polar'da tanımlı indirim
   maxUses: integer("max_uses"),
   usedCount: integer("used_count").notNull().default(0),
   expiresAt: timestamp("expires_at", { withTimezone: true }),

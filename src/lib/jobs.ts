@@ -1,0 +1,104 @@
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { db } from "@/db";
+import { nodes, products, providers, services, users } from "@/db/schema";
+import { mailLayout, sendMail } from "./notify";
+import * as ptero from "./providers/pterodactyl";
+import { pteroConfig, provision, suspend, terminate, unsuspend } from "./provisioning";
+import { billingAction, freeServerAction } from "./rules";
+import { getNumber } from "./settings";
+import type { JobData, JobName } from "./queue";
+
+export async function runJob(name: JobName, data: JobData) {
+  switch (name) {
+    case "provision":
+      return provision(data.serviceId!);
+    case "suspend":
+      return suspend(data.serviceId!, data.reason ?? "Yönetici tarafından", data.actorId ?? null);
+    case "unsuspend":
+      return unsuspend(data.serviceId!, data.actorId ?? null);
+    case "terminate":
+      return terminate(data.serviceId!, data.reason ?? "Yönetici tarafından", data.actorId ?? null);
+    case "billing-sweep":
+      return billingSweep();
+    case "inactivity-sweep":
+      return inactivitySweep();
+  }
+}
+
+export async function billingSweep(now = new Date()) {
+  const cfg = {
+    reminderDays: await getNumber("billing.reminderDays"),
+    suspendAfterDays: await getNumber("billing.suspendAfterDays"),
+    terminateAfterDays: await getNumber("billing.terminateAfterDays"),
+  };
+  const rows = await db
+    .select({ s: services, email: users.email, product: products.name })
+    .from(services)
+    .innerJoin(users, eq(services.userId, users.id))
+    .innerJoin(products, eq(services.productId, products.id))
+    .where(and(inArray(services.status, ["active", "suspended"]), isNotNull(services.billingCycle)));
+
+  for (const { s, email, product } of rows) {
+    const action = billingAction(s, now, cfg);
+    try {
+      if (action === "remind") {
+        await sendMail(
+          email,
+          "Hizmetinizin yenileme tarihi yaklaşıyor",
+          mailLayout(
+            "Yenileme hatırlatması",
+            `<b>${product}</b> hizmetinizin yenileme tarihi ${s.nextDueAt!.toLocaleDateString("tr-TR")}. Aboneliğiniz aktifse ödeme otomatik alınır.`,
+          ),
+        );
+        await db.update(services).set({ reminderSentAt: now }).where(eq(services.id, s.id));
+      } else if (action === "suspend") {
+        await suspend(s.id, "Ödeme gecikti");
+      } else if (action === "terminate") {
+        await terminate(s.id, "Ödeme yapılmadığı için silindi");
+      }
+    } catch (e) {
+      console.error(`[billing-sweep] ${s.id}`, e);
+    }
+  }
+}
+
+export async function inactivitySweep(now = new Date()) {
+  const cfg = {
+    autoStopHours: await getNumber("free.autoStopHours"),
+    deleteDays: await getNumber("free.inactiveDeleteDays"),
+  };
+  const rows = await db
+    .select({ s: services, email: users.email, provider: providers })
+    .from(services)
+    .innerJoin(products, eq(services.productId, products.id))
+    .innerJoin(users, eq(services.userId, users.id))
+    .leftJoin(nodes, eq(services.nodeId, nodes.id))
+    .leftJoin(providers, eq(nodes.providerId, providers.id))
+    .where(and(eq(products.isFree, true), inArray(services.status, ["active", "suspended"])));
+
+  for (const { s, email, provider } of rows) {
+    const action = freeServerAction(s, now, cfg);
+    try {
+      if (action === "terminate") {
+        await terminate(s.id, `${cfg.deleteDays} gün hareketsiz kaldı`);
+        await sendMail(email, "Ücretsiz sunucunuz silindi", mailLayout("Sunucunuz silindi", `Ücretsiz sunucunuz ${cfg.deleteDays} gün kullanılmadığı için silindi.`));
+      } else if (action === "warn") {
+        await sendMail(
+          email,
+          "Ücretsiz sunucunuz silinecek",
+          mailLayout("Sunucunuz yakında silinecek", "Ücretsiz sunucunuz uzun süredir kullanılmıyor. Silinmemesi için panele girip sunucuyu başlatın.", {
+            href: `${process.env.APP_URL}/panel/hizmet/${s.id}`,
+            label: "Panele git",
+          }),
+        );
+        await db.update(services).set({ reminderSentAt: now }).where(eq(services.id, s.id));
+      } else if (action === "stop" && provider?.type === "pterodactyl" && s.externalIdentifier) {
+        const cfgP = pteroConfig(provider);
+        const res = await ptero.getResources(cfgP, s.externalIdentifier);
+        if (res.current_state === "running") await ptero.power(cfgP, s.externalIdentifier, "stop");
+      }
+    } catch (e) {
+      console.error(`[inactivity-sweep] ${s.id}`, e);
+    }
+  }
+}

@@ -1,11 +1,47 @@
 import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { faqs, features, minecraftPlans, TRY_RATE, webPlans } from "@/content/home";
+import { faqs, features, minecraftPlans as staticMc, TRY_RATE, webPlans as staticWeb } from "@/content/home";
+import { getCatalog } from "@/lib/catalog";
+import { getTryRate } from "@/lib/currency";
+
+// Paketler adminden yönetilir; sayfa 60 saniyede bir yenilenir. Veritabanı yoksa örnek paketler gösterilir.
+export const revalidate = 60;
+
+type McPlan = { name: string; ram: number; cpu: number; disk: number; priceUsd: number; note?: string; popular?: boolean; href: string };
+type WebPlan = { name: string; sites: number; disk: number; priceUsd: number; href: string };
+
+async function plans(): Promise<{ mc: McPlan[]; web: WebPlan[] }> {
+  const catalog = await getCatalog();
+  if (!catalog.length) {
+    return {
+      mc: staticMc.map((p) => ({ ...p, href: "/kayit" })),
+      web: staticWeb.map((p) => ({ ...p, href: "/kayit" })),
+    };
+  }
+  const n = (v: unknown) => Number(v ?? 0);
+  return {
+    mc: catalog
+      .filter((c) => c.category === "minecraft")
+      .map((c) => ({
+        name: c.name,
+        ram: n(c.specs.memory) / 1024,
+        cpu: n(c.specs.cpu),
+        disk: n(c.specs.disk) / 1024,
+        priceUsd: c.isFree ? 0 : c.monthlyUsd,
+        note: c.isFree ? "Yeni üyelere 1 adet" : undefined,
+        popular: c.specs.popular === true,
+        href: c.isFree ? "/panel/ucretsiz" : "/siparis/" + c.slug,
+      })),
+    web: catalog
+      .filter((c) => c.category === "web_hosting")
+      .map((c) => ({ name: c.name, sites: n(c.specs.sites) || 1, disk: n(c.specs.diskGb), priceUsd: c.monthlyUsd, href: "/siparis/" + c.slug })),
+  };
+}
 
 const BASE = process.env.APP_URL ?? "https://hovanodes.com";
 const usd = (n: number) => "$" + n.toFixed(2);
-const tl = (n: number) => "≈ ₺" + Math.round(n * TRY_RATE);
+const tl = (n: number, rate: number) => "≈ ₺" + Math.round(n * rate).toLocaleString("tr-TR");
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -22,7 +58,7 @@ const jsonLd = {
   ],
 };
 
-function Price({ value }: { value: number }) {
+function Price({ value, rate }: { value: number; rate: number }) {
   if (value === 0) return <p className="text-3xl font-bold">Ücretsiz</p>;
   return (
     <div>
@@ -30,7 +66,7 @@ function Price({ value }: { value: number }) {
         {usd(value)}
         <span className="text-base font-normal text-muted">/ay</span>
       </p>
-      <p className="text-sm text-muted">{tl(value)}</p>
+      <p className="text-sm text-muted">{tl(value, rate)}</p>
     </div>
   );
 }
@@ -38,7 +74,9 @@ function Price({ value }: { value: number }) {
 const btnPrimary = "rounded-lg bg-accent px-6 py-3 font-medium text-background hover:opacity-90";
 const btnCard = "mt-6 rounded-lg border border-border py-2 text-center text-sm font-medium hover:bg-background";
 
-export default function Home() {
+export default async function Home() {
+  const { mc: minecraftPlans, web: webPlans } = await plans();
+  const rate = await getTryRate().catch(() => TRY_RATE);
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
@@ -90,7 +128,7 @@ export default function Home() {
                   )}
                 </div>
                 <div className="mt-4">
-                  <Price value={p.priceUsd} />
+                  <Price value={p.priceUsd} rate={rate} />
                 </div>
                 <ul className="mt-6 flex-1 space-y-2 text-sm text-muted">
                   <li>{p.ram} GB RAM</li>
@@ -99,7 +137,7 @@ export default function Home() {
                   {p.note && <li>{p.note}</li>}
                 </ul>
                 <Link
-                  href={p.priceUsd === 0 ? "/kayit" : "/siparis/minecraft/" + p.name.toLowerCase()}
+                  href={p.href}
                   className={btnCard}
                 >
                   {p.priceUsd === 0 ? "Ücretsiz al" : "Satın al"}
@@ -118,14 +156,14 @@ export default function Home() {
               <article key={p.name} className="flex flex-col rounded-2xl border border-border bg-surface p-6">
                 <h3 className="text-lg font-semibold">{p.name}</h3>
                 <div className="mt-4">
-                  <Price value={p.priceUsd} />
+                  <Price value={p.priceUsd} rate={rate} />
                 </div>
                 <ul className="mt-6 flex-1 space-y-2 text-sm text-muted">
                   <li>{p.sites} web sitesi</li>
                   <li>{p.disk} GB NVMe disk</li>
                   <li>Ücretsiz SSL</li>
                 </ul>
-                <Link href={"/siparis/web/" + p.name.toLowerCase()} className={btnCard}>
+                <Link href={p.href} className={btnCard}>
                   Satın al
                 </Link>
               </article>

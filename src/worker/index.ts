@@ -1,25 +1,21 @@
-import { Queue, Worker } from "bullmq";
-import IORedis from "ioredis";
+import { Worker } from "bullmq";
+import { runJob } from "@/lib/jobs";
+import { QUEUE, queue, redis, type JobData, type JobName } from "@/lib/queue";
 
-// Arka plan işleri: kurulum, askıya alma, silme, hareketsizlik kontrolü.
-// Gerçek iş mantığı Aşama 4 ve 6'da eklenecek.
-const connection = new IORedis(process.env.REDIS_URL!, { maxRetriesPerRequest: null });
-
-export const QUEUE = "hova-jobs";
-const queue = new Queue(QUEUE, { connection });
-
+// Arka plan işleri: kurulum, askıya alma, silme, ödeme ve hareketsizlik taramaları.
 async function main() {
-  // Her saat başı ödeme gecikmesi ve hareketsizlik taraması
-  await queue.upsertJobScheduler("billing-sweep", { pattern: "0 * * * *" }, { name: "billing-sweep" });
-  await queue.upsertJobScheduler("inactivity-sweep", { pattern: "30 * * * *" }, { name: "inactivity-sweep" });
+  await queue().upsertJobScheduler("billing-sweep", { pattern: "0 * * * *" }, { name: "billing-sweep" });
+  await queue().upsertJobScheduler("inactivity-sweep", { pattern: "*/30 * * * *" }, { name: "inactivity-sweep" });
 
-  new Worker(
+  const worker = new Worker<JobData>(
     QUEUE,
     async (job) => {
       console.log(`[worker] ${job.name}`, job.data);
+      await runJob(job.name as JobName, job.data);
     },
-    { connection },
+    { connection: redis(), concurrency: 3 },
   );
+  worker.on("failed", (job, err) => console.error(`[worker] ${job?.name} hata:`, err.message));
   console.log("[worker] çalışıyor");
 }
 

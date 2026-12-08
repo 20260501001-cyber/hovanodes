@@ -1,0 +1,59 @@
+// Saf karar fonksiyonları: test edilebilir, veritabanına dokunmaz.
+
+const DAY = 86400_000;
+const HOUR = 3600_000;
+
+export type BillingInput = {
+  status: string;
+  billingCycle: string | null;
+  nextDueAt: Date | null;
+  reminderSentAt: Date | null;
+};
+export type BillingCfg = { reminderDays: number; suspendAfterDays: number; terminateAfterDays: number };
+
+export function billingAction(s: BillingInput, now: Date, cfg: BillingCfg): "remind" | "suspend" | "terminate" | null {
+  if (!s.billingCycle || !s.nextDueAt) return null; // ücretsiz hizmet
+  const due = s.nextDueAt.getTime();
+  const t = now.getTime();
+  if (s.status === "suspended" && t >= due + cfg.terminateAfterDays * DAY) return "terminate";
+  if (s.status !== "active") return null;
+  if (t >= due + cfg.suspendAfterDays * DAY) return "suspend";
+  const remindFrom = due - cfg.reminderDays * DAY;
+  if (t >= remindFrom && (!s.reminderSentAt || s.reminderSentAt.getTime() < remindFrom)) return "remind";
+  return null;
+}
+
+export type FreeInput = { status: string; lastActivityAt: Date | null; createdAt: Date; reminderSentAt: Date | null };
+export type FreeCfg = { autoStopHours: number; deleteDays: number };
+
+/** Ücretsiz sunucu: panel aktivitesi yoksa kapat, uyar, sonra sil. */
+export function freeServerAction(s: FreeInput, now: Date, cfg: FreeCfg): "stop" | "warn" | "terminate" | null {
+  if (s.status !== "active" && s.status !== "suspended") return null;
+  const last = (s.lastActivityAt ?? s.createdAt).getTime();
+  const idle = now.getTime() - last;
+  if (idle >= cfg.deleteDays * DAY) return "terminate";
+  const warnAt = last + Math.max(cfg.deleteDays - 2, 0) * DAY;
+  if (now.getTime() >= warnAt && (!s.reminderSentAt || s.reminderSentAt.getTime() < last)) return "warn";
+  if (idle >= cfg.autoStopHours * HOUR) return "stop";
+  return null;
+}
+
+export type FreeClaimInput = {
+  enabled: boolean;
+  emailVerified: boolean;
+  disposable: boolean;
+  alreadyClaimed: boolean; // bu hesap veya aynı kanonik e-posta daha önce aldı
+  sameIpClaims: number; // aynı IP'den alınmış ücretsiz sunucu sayısı
+  maxPerIp: number;
+  sameDeviceClaims: number;
+};
+
+export function freeClaimDecision(i: FreeClaimInput): { ok: true; review: boolean } | { ok: false; error: string } {
+  if (!i.enabled) return { ok: false, error: "Ücretsiz sunucu şu an verilmiyor." };
+  if (!i.emailVerified) return { ok: false, error: "Önce e-posta adresinizi onaylayın." };
+  if (i.disposable) return { ok: false, error: "Geçici e-posta adresleriyle ücretsiz sunucu alınamaz." };
+  if (i.alreadyClaimed) return { ok: false, error: "Bu hesap ücretsiz sunucu hakkını kullandı." };
+  if (i.sameIpClaims >= i.maxPerIp) return { ok: false, error: "Bu ağdan zaten ücretsiz sunucu alınmış." };
+  // Aynı cihazdan başka hesapla alınmışsa otomatik reddetmek yerine admin onayına düşer
+  return { ok: true, review: i.sameDeviceClaims > 0 };
+}

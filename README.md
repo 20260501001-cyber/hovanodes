@@ -16,11 +16,21 @@ cp .env.example .env          # değerleri doldur
 docker compose up -d postgres redis
 npm install
 npm run db:migrate
+npm run db:seed               # örnek paketler
+npm run admin:create -- sen@mail.com Sifre1234
 npm run dev                   # http://localhost:3000
 npm run worker                # ayrı terminalde
 ```
 
-Şema değişince: `npm run db:generate` ile yeni migration üret.
+Şema değişince: `npm run db:generate` ile yeni migration üret. Testler: `npm test`.
+
+## Nasıl çalışır
+
+- **Sipariş:** Müşteri paket ve dönem seçer → fatura + bekleyen hizmet oluşur → Polar ödeme sayfası → `order.paid` webhook'u → worker hizmeti uygun node'a kurar.
+- **Yenileme:** Polar aboneliği her dönem `order.paid` gönderir, vade uzar. Ödeme gelmezse saatlik tarama hatırlatır, askıya alır (Pterodactyl/Plesk'te de) ve süre sonunda siler. Süreler adminden ayarlanır.
+- **Ücretsiz sunucu:** E-posta onayı, geçici e-posta engeli, Gmail takma ad tespiti, IP limiti ve cihaz parmak izi. Aynı cihazdan ikinci talep admin onayına düşer. Panel aktivitesi olmazsa sunucu kapanır, belirlenen gün sonra uyarı e-postası ve silme.
+- **Site içi panel:** Canlı konsol (Wings websocket), güç düğmeleri, dosya yöneticisi, dosya yükleme, yedekler. Web hosting müşterileri Plesk bilgilerini panelde görür.
+- **Admin:** Hizmetler, kullanıcılar (rol, yasak, çoklu hesap onayı), faturalar, kuponlar, destek, ürünler, bağlantılar/node'lar, ayarlar, roller, duyurular, işlem kayıtları.
 
 ## Klasörler
 
@@ -35,12 +45,4 @@ npm run worker                # ayrı terminalde
 
 ## Yol haritası
 
-0. Altyapı (bu sürüm)
-1. Ana sayfa ve tasarım
-2. Hesap, 2FA, roller, admin bağlantı ayarları
-3. Ürünler ve Polar ödeme
-4. Pterodactyl / Plesk otomatik kurulum ve askıya alma
-5. Site içi müşteri paneli (konsol, dosyalar)
-6. Ücretsiz sunucu ve kötüye kullanım önlemleri
-7. Ticket + Discord
-8. Yayın
+Aşama 0–8 tamamlandı. Sonraki: VDS (Proxmox), referans sistemi, hesap bakiyesi ile ödeme, Discord ile giriş, İngilizce arayüz.

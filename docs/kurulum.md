@@ -22,6 +22,15 @@ docker compose up -d --build
 
 Uygulama sadece `127.0.0.1:3000` üzerinde dinler, dışarıya Nginx açar.
 
+İlk yönetici hesabını ve örnek paketleri oluştur:
+
+```bash
+docker compose run --rm migrate npm run admin:create -- sen@mail.com GucluSifre123
+docker compose run --rm migrate npm run db:seed   # isteğe bağlı örnek paketler
+```
+
+Sonra `https://hovanodes.com/giris` ile giriş yap, admin paneli açılır.
+
 ## 3. Nginx + SSL
 
 `/etc/nginx/sites-available/hovanodes`:
@@ -67,6 +76,24 @@ allowed_origins:
 ```
 
 Sonra `systemctl restart wings`.
+
+## 6. Admin panelinden bağlantılar
+
+**Ayarlar** sayfasında:
+- **Polar:** Polar panelinde Settings > Developers'tan bir Organization Access Token oluştur ve gir. Test bitene kadar sandbox modunu `true` bırak.
+- **Polar webhook:** Polar'da webhook ekle: `https://hovanodes.com/api/webhooks/polar`, olaylar: `order.paid`, `subscription.*`. Verilen secret'ı ayarlara gir.
+- **Resend:** API anahtarı ve doğrulanmış alan adından gönderen adres (örn. `Hova Nodes <noreply@hovanodes.com>`).
+- **Discord:** Bildirim kanalının webhook URL'si ve davet linki.
+- **Turnstile (önerilir):** Cloudflare > Turnstile'dan site ve secret key.
+
+**Bağlantılar ve node'lar** sayfasında:
+- **Pterodactyl:** Panel URL, Application API anahtarı (`ptla_`, tüm okuma/yazma izinleri) ve root admin hesabından Client API anahtarı (`ptlc_`). "Bağlantıyı test et" node ID'lerini gösterir.
+- **Plesk:** Panel URL (`https://sunucu:8443`) ve `plesk bin secret_key -c -ip-address <site sunucusu IP>` ile oluşturulan anahtar. Test, servis planlarını listeler.
+- **Node:** Her Pterodactyl node'u için Pterodactyl ID, satılabilir RAM/disk (MB). Ücretsiz sunucular ayrı node'a gitsin istersen "Ücretsiz sunucular bu node'a" işaretle. Plesk sunucusu için de bir node ekle (ID boş).
+
+**Ürünler** sayfasında her paket için:
+- Özellikler JSON: Minecraft için `nestId`, `eggId` (Pterodactyl'deki Paper/Forge egg'i), `memory`, `disk` (MB), `cpu` (%). Web için Plesk `servicePlan` adı.
+- Polar'da her paket ve dönem için **abonelik ürünü** oluştur, ürün ID'lerini `{"monthly": "..."}` şeklinde gir.
 
 ## Yedekleme
 

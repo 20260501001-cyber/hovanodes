@@ -1,0 +1,41 @@
+import { and, eq } from "drizzle-orm";
+import Link from "next/link";
+import { ActionForm } from "@/components/action-form";
+import { Card, PageTitle } from "@/components/ui";
+import { db } from "@/db";
+import { products } from "@/db/schema";
+import { requireUser } from "@/lib/auth";
+import { claimFreeServer } from "../actions";
+
+export default async function FreePage() {
+  const user = await requireUser();
+  const [product] = await db.select().from(products).where(and(eq(products.isFree, true), eq(products.visible, true)));
+  const specs = (product?.specs ?? {}) as { memory?: number; cpu?: number; disk?: number };
+  return (
+    <>
+      <PageTitle>Ücretsiz Minecraft sunucusu</PageTitle>
+      <Card>
+        {!product ? (
+          <p className="text-sm text-muted">Şu an ücretsiz paket tanımlı değil.</p>
+        ) : (
+          <div className="space-y-4">
+            <p className="text-sm text-muted">
+              Her hesaba 1 adet. {specs.memory ? `${specs.memory / 1024} GB RAM, %${specs.cpu} CPU, ${(specs.disk ?? 0) / 1024} GB disk.` : ""}
+            </p>
+            <ul className="list-inside list-disc text-sm text-muted">
+              <li>E-posta onayı gereklidir.</li>
+              <li>Panele uzun süre girilmezse sunucu otomatik kapanır.</li>
+              <li>Uzun süre kullanılmayan ücretsiz sunucular silinir.</li>
+              <li>Madencilik, DDoS aracı ve proxy kullanımı yasaktır.</li>
+            </ul>
+            {user.emailVerifiedAt ? (
+              <ActionForm action={claimFreeServer} submit="Ücretsiz sunucumu oluştur" />
+            ) : (
+              <p className="text-sm">Önce e-postanızı onaylayın. <Link href="/panel" className="underline">Panele dön</Link></p>
+            )}
+          </div>
+        )}
+      </Card>
+    </>
+  );
+}
