@@ -1,11 +1,12 @@
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import { nodes, products, providers, services, users } from "@/db/schema";
+import { mcPing } from "./mcping";
 import { mailLayout, sendMail } from "./notify";
 import * as ptero from "./providers/pterodactyl";
 import { pteroConfig, provision, suspend, terminate, unsuspend } from "./provisioning";
-import { billingAction, freeServerAction } from "./rules";
-import { getNumber } from "./settings";
+import { billingAction, freeServerAction, sleepAction } from "./rules";
+import { getBool, getNumber } from "./settings";
 import type { JobData, JobName } from "./queue";
 
 export async function runJob(name: JobName, data: JobData) {
@@ -22,6 +23,8 @@ export async function runJob(name: JobName, data: JobData) {
       return billingSweep();
     case "inactivity-sweep":
       return inactivitySweep();
+    case "status-sweep":
+      return statusSweep();
   }
 }
 
@@ -54,7 +57,7 @@ export async function billingSweep(now = new Date()) {
       } else if (action === "suspend") {
         await suspend(s.id, "Ödeme gecikti");
       } else if (action === "terminate") {
-        await terminate(s.id, "Ödeme yapılmadığı için silindi");
+        await terminate(s.id, s.billingCycle === "trial" ? "Deneme süresi bitti" : "Ödeme yapılmadığı için silindi");
       }
     } catch (e) {
       console.error(`[billing-sweep] ${s.id}`, e);
@@ -100,5 +103,50 @@ export async function inactivitySweep(now = new Date()) {
     } catch (e) {
       console.error(`[inactivity-sweep] ${s.id}`, e);
     }
+  }
+}
+
+/**
+ * Her 5 dakikada: vitrindeki ve ücretsiz Minecraft sunucularına ping atar.
+ * Oyuncu sayısını günceller, ücretsiz sunucuda oyuncu yoksa uyku moduna alır.
+ */
+export async function statusSweep(now = new Date()) {
+  const sleepOn = await getBool("sleep.enabled");
+  const idle = (await getNumber("sleep.idleMinutes")) || 15;
+  const rows = await db
+    .select({ s: services, isFree: products.isFree, category: products.category, provider: providers })
+    .from(services)
+    .innerJoin(products, eq(services.productId, products.id))
+    .leftJoin(nodes, eq(services.nodeId, nodes.id))
+    .leftJoin(providers, eq(nodes.providerId, providers.id))
+    .where(and(eq(services.status, "active"), eq(products.category, "minecraft"), isNotNull(services.serverIp)));
+
+  for (const { s, isFree, provider } of rows) {
+    if (!s.listed && !isFree) continue;
+    let players = 0;
+    let max: number | null = null;
+    let running = false;
+    try {
+      const p = await mcPing(s.serverIp!, s.serverPort ?? 25565);
+      players = p.online;
+      max = p.max;
+      running = true;
+    } catch {
+      running = false;
+    }
+    const update: Partial<typeof services.$inferInsert> = { playersOnline: running ? players : null, playersMax: max };
+    if (isFree && sleepOn) {
+      const act = sleepAction({ running, players, lastPlayerSeenAt: s.lastPlayerSeenAt, startedAt: s.lastActivityAt ?? s.createdAt }, now, idle);
+      if (act === "seen") Object.assign(update, { lastPlayerSeenAt: now, sleeping: false });
+      if (act === "sleep" && provider?.type === "pterodactyl" && s.externalIdentifier) {
+        try {
+          await ptero.power(pteroConfig(provider), s.externalIdentifier, "stop");
+          update.sleeping = true;
+        } catch (e) {
+          console.error("[sleep]", s.id, e);
+        }
+      }
+    }
+    await db.update(services).set(update).where(eq(services.id, s.id));
   }
 }

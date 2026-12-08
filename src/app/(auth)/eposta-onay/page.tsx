@@ -12,7 +12,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
       <p className="mt-2 text-sm text-muted">
         {ok ? "Artık ücretsiz sunucunuzu alabilirsiniz." : "Linkin süresi dolmuş olabilir. Panelden yeni link isteyin."}
       </p>
-      <Link href="/panel" className="mt-6 inline-block rounded-lg bg-accent px-4 py-2 text-sm font-medium text-background">
+      <Link href="/panel" className="btn-mc mt-6">
         Panele git
       </Link>
     </div>

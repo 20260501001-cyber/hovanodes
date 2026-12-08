@@ -19,7 +19,10 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         <nav className="space-y-1">
           <NavLink href="/panel">Hizmetlerim</NavLink>
           <NavLink href="/panel/ucretsiz">Ücretsiz sunucu</NavLink>
-          <NavLink href="/#minecraft">Yeni sipariş</NavLink>
+          <NavLink href="/panel/deneme">Premium deneme</NavLink>
+          <NavLink href="/panel/bakiye">Bakiye</NavLink>
+          <NavLink href="/panel/pazar">Pazar yeri satışlarım</NavLink>
+          <NavLink href="/#paketler">Yeni sipariş</NavLink>
           <NavLink href="/panel/faturalar">Faturalar</NavLink>
           <NavLink href="/panel/destek">Destek</NavLink>
           <NavLink href="/panel/hesap">Hesabım</NavLink>

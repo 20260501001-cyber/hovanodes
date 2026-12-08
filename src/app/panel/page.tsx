@@ -25,7 +25,7 @@ export default async function PanelHome() {
 
   return (
     <>
-      <PageTitle actions={<Link href="/#minecraft" className={btnPrimary}>Yeni sunucu</Link>}>Hizmetlerim</PageTitle>
+      <PageTitle actions={<Link href="/#paketler" className={btnPrimary}>Yeni sunucu</Link>}>Hizmetlerim</PageTitle>
       {!user.emailVerifiedAt && (
         <div className="mb-6 rounded-2xl border border-amber-800 bg-amber-950/30 p-4 text-sm">
           <p>E-posta adresiniz onaylanmadı. Ücretsiz sunucu için onay gerekli.</p>

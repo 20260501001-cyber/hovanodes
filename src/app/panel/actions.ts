@@ -20,11 +20,25 @@ import { decrypt, encrypt } from "@/lib/crypto";
 import { CYCLES, type Cycle } from "@/lib/currency";
 import { str, type FormState } from "@/lib/form";
 import { audit, notifyDiscord } from "@/lib/notify";
+import { dnsExists, subdomainDomain, validSubdomain } from "@/lib/cloudflare";
 import { createCheckout } from "@/lib/polar";
+import { trialAllowed } from "@/lib/rules";
 import { enqueue } from "@/lib/queue";
 import { freeClaimDecision } from "@/lib/rules";
 import { generateTotpSecret, hashPassword, isDisposableEmail, verifyPassword, verifyTotp } from "@/lib/security";
 import { getBool, getNumber, getSetting } from "@/lib/settings";
+
+/** Siparişte seçilen subdomain'i doğrular. Cloudflare ayarlı değilse null döner. */
+async function pickSubdomain(fd: FormData, category: string): Promise<{ name: string | null } | { error: string }> {
+  if (category !== "minecraft" || !(await subdomainDomain())) return { name: null };
+  const name = str(fd, "subdomain").toLowerCase();
+  if (!name) return { name: null };
+  const err = validSubdomain(name);
+  if (err) return { error: err };
+  const [taken] = await db.select({ id: services.id }).from(services).where(eq(services.subdomain, name));
+  if (taken || (await dnsExists(name).catch(() => true))) return { error: "Bu bağlantı adresi kullanılıyor." };
+  return { name };
+}
 
 /* ---------- Sipariş ---------- */
 
@@ -35,7 +49,7 @@ export async function placeOrder(_: FormState, fd: FormData): Promise<FormState>
 
   const [product] = await db.select().from(products).where(and(eq(products.slug, slug), eq(products.visible, true)));
   if (!product) return { error: "Ürün bulunamadı." };
-  if (product.isFree) redirect("/panel/ucretsiz");
+  if (product.isFree) redirect(product.category === "afk" ? "/afk/panel" : "/panel/ucretsiz");
   const cycle = str(fd, "cycle") as Cycle;
   if (!(cycle in CYCLES)) return { error: "Geçersiz dönem." };
   const price = product.pricesUsd[cycle];
@@ -48,6 +62,9 @@ export async function placeOrder(_: FormState, fd: FormData): Promise<FormState>
     domain = str(fd, "domain").toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
     if (!/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(domain)) return { error: "Geçerli bir alan adı girin (örn. siteniz.com)." };
   }
+
+  const sub = await pickSubdomain(fd, product.category);
+  if ("error" in sub) return { error: sub.error };
 
   let coupon: typeof coupons.$inferSelect | undefined;
   const code = str(fd, "coupon").toUpperCase();
@@ -66,7 +83,7 @@ export async function placeOrder(_: FormState, fd: FormData): Promise<FormState>
 
   const [service] = await db
     .insert(services)
-    .values({ userId: user.id, productId: product.id, billingCycle: cycle, domain })
+    .values({ userId: user.id, productId: product.id, billingCycle: cycle, domain, subdomain: sub.name })
     .returning();
   const [invoice] = await db
     .insert(invoices)
@@ -127,7 +144,7 @@ export async function payInvoice(invoiceId: string) {
 
 /* ---------- Ücretsiz sunucu ---------- */
 
-export async function claimFreeServer(): Promise<FormState> {
+export async function claimFreeServer(_: FormState, fd: FormData): Promise<FormState> {
   const user = await requireUser();
   const ip = await clientIp();
   const [product] = await db
@@ -173,8 +190,10 @@ export async function claimFreeServer(): Promise<FormState> {
   });
   if (!decision.ok) return { error: decision.error };
 
+  const sub = await pickSubdomain(fd, "minecraft");
+  if ("error" in sub) return { error: sub.error };
   await db.insert(signupFingerprints).values({ userId: user.id, ip });
-  const [service] = await db.insert(services).values({ userId: user.id, productId: product.id }).returning();
+  const [service] = await db.insert(services).values({ userId: user.id, productId: product.id, subdomain: sub.name }).returning();
   if (decision.review) {
     await db.update(users).set({ flaggedForReview: true }).where(eq(users.id, user.id));
     await notifyDiscord(`🚩 Ücretsiz sunucu onay bekliyor (aynı cihaz): ${user.email}`);
@@ -260,4 +279,48 @@ export async function closeTicket(ticketId: string) {
   const user = await requireUser();
   await db.update(tickets).set({ status: "closed" }).where(and(eq(tickets.id, ticketId), eq(tickets.userId, user.id)));
   revalidatePath(`/panel/destek/${ticketId}`);
+}
+
+/* ---------- Premium deneme ---------- */
+
+export async function startTrial(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireUser();
+  if (!(await getBool("trial.enabled"))) return { error: "Deneme şu an kapalı." };
+  if (!user.emailVerifiedAt) return { error: "Önce e-postanızı onaylayın." };
+  const [product] = await db
+    .select()
+    .from(products)
+    .where(and(eq(products.slug, str(fd, "slug")), eq(products.visible, true), eq(products.isFree, false)));
+  if (!product || product.category !== "minecraft") return { error: "Bu paket denenemez." };
+
+  const [last] = await db
+    .select({ createdAt: services.createdAt })
+    .from(services)
+    .where(and(eq(services.userId, user.id), eq(services.billingCycle, "trial")))
+    .orderBy(sql`${services.createdAt} desc`)
+    .limit(1);
+  const cooldown = await getNumber("trial.cooldownDays");
+  if (!trialAllowed(last?.createdAt ?? null, new Date(), cooldown)) return { error: `Deneme hakkın ${cooldown} günde bir yenilenir.` };
+  const [active] = await db
+    .select({ id: services.id })
+    .from(services)
+    .where(and(eq(services.userId, user.id), eq(services.billingCycle, "trial"), inArray(services.status, ["pending", "provisioning", "active"])));
+  if (active) return { error: "Zaten aktif bir denemen var." };
+
+  const hours = (await getNumber("trial.hours")) || 3;
+  const sub = await pickSubdomain(fd, "minecraft");
+  if ("error" in sub) return { error: sub.error };
+  const [service] = await db
+    .insert(services)
+    .values({
+      userId: user.id,
+      productId: product.id,
+      billingCycle: "trial",
+      nextDueAt: new Date(Date.now() + hours * 3600_000),
+      subdomain: sub.name,
+    })
+    .returning();
+  await enqueue("provision", { serviceId: service.id });
+  await audit(user.id, "trial.start", service.id, { product: product.slug });
+  redirect(`/panel/hizmet/${service.id}`);
 }

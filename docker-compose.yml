@@ -32,6 +32,10 @@ services:
     env_file: .env
     ports:
       - "127.0.0.1:3000:3000" # Nginx arkasında
+    volumes:
+      - uploads:/app/data/uploads # pazar yeri dosyaları
+    environment:
+      UPLOAD_DIR: /app/data/uploads
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_started }
@@ -45,6 +49,20 @@ services:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_started }
 
+  # Hova AFK bot motoru (ayrı servis, giriş Hova hesabıyla)
+  afk:
+    build: ./afk
+    restart: unless-stopped
+    env_file: ./afk/.env
+    environment:
+      HOVA_INTERNAL_URL: http://web:3000
+    ports:
+      - "127.0.0.1:3100:3100" # afk.alanadin.com -> Nginx
+    volumes:
+      - afkdata:/data
+
 volumes:
   pgdata:
   redisdata:
+  uploads:
+  afkdata:

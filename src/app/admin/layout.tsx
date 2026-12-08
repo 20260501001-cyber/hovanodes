@@ -17,6 +17,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ["/admin/kuponlar", "Kuponlar", "billing.manage"],
     ["/admin/destek", "Destek", "tickets.reply"],
     ["/admin/urunler", "Ürünler", "products.manage"],
+    ["/admin/pazar", "Pazar yeri", "products.manage"],
+    ["/admin/afk", "AFK sistemi", "settings.manage"],
     ["/admin/saglayicilar", "Bağlantılar ve node'lar", "settings.manage"],
     ["/admin/ayarlar", "Ayarlar", "settings.manage"],
     ["/admin/roller", "Roller", "settings.manage"],

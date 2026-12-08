@@ -2,6 +2,8 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { nodes, products, providers, services, users } from "@/db/schema";
 import { decrypt, encrypt } from "./crypto";
+import { setAfkPlan } from "./afk";
+import { createServerRecords, deleteRecords, subdomainDomain } from "./cloudflare";
 import { audit, mailLayout, notifyDiscord, sendMail } from "./notify";
 import * as plesk from "./providers/plesk";
 import * as ptero from "./providers/pterodactyl";
@@ -31,12 +33,35 @@ export async function loadService(serviceId: string) {
   return row;
 }
 
+export function providerTypeFor(category: ProductRow["category"]): "pterodactyl" | "plesk" | null {
+  if (category === "minecraft" || category === "discord_bot") return "pterodactyl";
+  if (category === "web_hosting") return "plesk";
+  return null; // afk: kendi servisi
+}
+
+const afkPlanOf = (p: ProductRow) => String((p.specs as { afkPlan?: string }).afkPlan ?? "starter");
+
+/** Subdomain için DNS kaydı (Cloudflare ayarlıysa). Hata kurulumu durdurmaz. */
+export async function syncDns(serviceId: string) {
+  const [s] = await db.select().from(services).where(eq(services.id, serviceId));
+  if (!s?.subdomain || !s.serverIp || !s.serverPort || !(await subdomainDomain())) return;
+  try {
+    if (s.dnsRecords.length) await deleteRecords(s.dnsRecords);
+    const ids = await createServerRecords(s.subdomain, s.serverIp, s.serverPort);
+    await db.update(services).set({ dnsRecords: ids }).where(eq(services.id, serviceId));
+  } catch (e) {
+    console.error("[dns]", e);
+    await notifyDiscord(`⚠️ DNS kaydı oluşturulamadı (${s.subdomain}): ${e instanceof Error ? e.message : e}`);
+  }
+}
+
 const specMemory = (p: ProductRow) => Number((p.specs as { memory?: number }).memory ?? 0);
 const specDisk = (p: ProductRow) => Number((p.specs as { disk?: number }).disk ?? 0);
 
 /** Otomatik node seçimi: uygun tip, sipariş kabul eden, ücretsiz/ücretli ayrımı, en çok boş RAM. */
 export async function pickNode(product: ProductRow) {
-  const type = product.category === "minecraft" ? "pterodactyl" : "plesk";
+  const type = providerTypeFor(product.category);
+  if (!type) throw new Error("Bu ürün türü node kullanmaz");
   const candidates = await db
     .select({ node: nodes })
     .from(nodes)
@@ -77,6 +102,12 @@ export async function pickNode(product: ProductRow) {
 export async function provision(serviceId: string) {
   let { service, product, user } = await loadService(serviceId);
   if (service.status === "active") return;
+  if (product.category === "afk") {
+    await setAfkPlan(user, afkPlanOf(product), null);
+    await db.update(services).set({ status: "active", lastActivityAt: new Date() }).where(eq(services.id, serviceId));
+    await audit(null, "service.provision", serviceId);
+    return;
+  }
   try {
     if (!service.nodeId) {
       const node = await pickNode(product);
@@ -104,8 +135,17 @@ export async function provision(serviceId: string) {
       });
       await db
         .update(services)
-        .set({ status: "active", externalId: String(server.id), externalIdentifier: server.identifier, lastActivityAt: new Date() })
+        .set({
+          status: "active",
+          externalId: String(server.id),
+          externalIdentifier: server.identifier,
+          lastActivityAt: new Date(),
+          lastPlayerSeenAt: new Date(),
+          serverIp: server.allocation.alias || server.allocation.ip,
+          serverPort: server.allocation.port,
+        })
         .where(eq(services.id, serviceId));
+      await syncDns(serviceId);
     } else {
       const cfg = pleskConfig(provider);
       if (!service.domain) throw new Error("Web hosting için alan adı yok");
@@ -167,6 +207,7 @@ async function withProvider(service: ServiceRow, provider: ProviderRow | null, f
 export async function suspend(serviceId: string, reason: string, actorId: string | null = null) {
   const { service, provider, user, product } = await loadService(serviceId);
   if (service.status !== "active") return;
+  if (product.category === "afk") await setAfkPlan(user, "free", null);
   await withProvider(service, provider, { ptero: ptero.suspendServer, plesk: plesk.suspendSubscription });
   await db.update(services).set({ status: "suspended", suspendedAt: new Date(), suspendReason: reason }).where(eq(services.id, serviceId));
   await sendMail(user.email, "Hizmetiniz askıya alındı", mailLayout("Hizmetiniz askıya alındı", `<b>${product.name}</b>: ${reason}`));
@@ -174,17 +215,23 @@ export async function suspend(serviceId: string, reason: string, actorId: string
 }
 
 export async function unsuspend(serviceId: string, actorId: string | null = null) {
-  const { service, provider } = await loadService(serviceId);
+  const { service, provider, product, user } = await loadService(serviceId);
   if (service.status !== "suspended") return;
+  if (product.category === "afk") await setAfkPlan(user, afkPlanOf(product), null);
   await withProvider(service, provider, { ptero: ptero.unsuspendServer, plesk: plesk.unsuspendSubscription });
   await db.update(services).set({ status: "active", suspendedAt: null, suspendReason: null }).where(eq(services.id, serviceId));
   await audit(actorId, "service.unsuspend", serviceId);
 }
 
 export async function terminate(serviceId: string, reason: string, actorId: string | null = null) {
-  const { service, provider } = await loadService(serviceId);
+  const { service, provider, product, user } = await loadService(serviceId);
   if (service.status === "terminated") return;
+  if (product.category === "afk") await setAfkPlan(user, "free", null).catch(() => {});
   await withProvider(service, provider, { ptero: ptero.deleteServer, plesk: plesk.removeSubscription });
-  await db.update(services).set({ status: "terminated", suspendReason: reason }).where(eq(services.id, serviceId));
+  if (service.dnsRecords.length) await deleteRecords(service.dnsRecords);
+  await db
+    .update(services)
+    .set({ status: "terminated", suspendReason: reason, subdomain: null, dnsRecords: [], listed: false })
+    .where(eq(services.id, serviceId));
   await audit(actorId, "service.terminate", serviceId, { reason });
 }

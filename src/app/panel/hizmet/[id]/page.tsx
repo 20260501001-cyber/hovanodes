@@ -2,15 +2,19 @@ import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
+import { ModInstaller, WakeButton } from "@/components/mod-installer";
+import { SubdomainInput } from "@/components/subdomain-input";
 import { BackupButtons, PowerButtons, ServerConsole, UploadButton } from "@/components/server-controls";
-import { Badge, Card, fmtDate, PageTitle, Textarea } from "@/components/ui";
+import { Badge, Card, Field, fmtDate, Input, PageTitle, Textarea } from "@/components/ui";
+import { afkPublicUrl } from "@/lib/afk";
+import { subdomainDomain } from "@/lib/cloudflare";
 import { db } from "@/db";
 import { products } from "@/db/schema";
 import { decrypt } from "@/lib/crypto";
 import { ownedService } from "@/lib/ownership";
 import * as ptero from "@/lib/providers/pterodactyl";
 import { pteroContext } from "@/lib/server-panel";
-import { deleteFile, saveFile } from "./actions";
+import { deleteFile, saveFile, saveListing, setSubdomain } from "./actions";
 
 export default async function ServicePage({
   params,
@@ -53,6 +57,23 @@ export default async function ServicePage({
     );
   }
 
+  // AFK bot planı
+  if (product.category === "afk") {
+    const url = await afkPublicUrl();
+    return (
+      <>
+        {header}
+        <Card title="AFK bot paneli">
+          <p className="text-sm text-muted">
+            Planın aktif. Botlarını AFK panelinden yönetebilirsin; aynı Hova Nodes hesabınla otomatik giriş yapılır.
+          </p>
+          <a href={url + "/dashboard"} className="btn-mc mt-4">AFK paneline git</a>
+          <p className="mt-4 text-sm text-muted">Yenileme: {fmtDate(service.nextDueAt)}</p>
+        </Card>
+      </>
+    );
+  }
+
   // Web hosting (Plesk)
   if (product.category === "web_hosting") {
     const cred = service.credentials
@@ -81,6 +102,8 @@ export default async function ServicePage({
 
   // Minecraft (Pterodactyl)
   const c = await pteroContext(service.id);
+  const isMc = product.category === "minecraft";
+  const domain = isMc ? await subdomainDomain() : null;
   let address = "";
   let files: ptero.FileEntry[] = [];
   let backups: { uuid: string; name: string; done: boolean }[] = [];
@@ -91,6 +114,7 @@ export default async function ServicePage({
       const details = await ptero.getServerDetails(c.cfg, c.identifier);
       const alloc = details.relationships?.allocations?.data.find((a) => a.attributes.is_default)?.attributes;
       if (alloc) address = `${alloc.ip_alias || alloc.ip}:${alloc.port}`;
+      if (service.subdomain && domain) address = `${service.subdomain}.${domain}`;
       files = (await ptero.listFiles(c.cfg, c.identifier, dir)).sort((a, b) => Number(a.is_file) - Number(b.is_file) || a.name.localeCompare(b.name));
       backups = (await ptero.listBackups(c.cfg, c.identifier)).map((b) => ({ uuid: b.uuid, name: b.name, done: !!b.completed_at }));
       if (file) content = await ptero.readFile(c.cfg, c.identifier, file);
@@ -107,13 +131,31 @@ export default async function ServicePage({
       {header}
       {error && <p className="text-sm text-red-400">{error}</p>}
       <Card title="Sunucu" actions={address && <code className="rounded bg-background px-2 py-1 text-sm">{address}</code>}>
-        <PowerButtons serviceId={service.id} />
+        {service.sleeping ? (
+          <div className="space-y-3">
+            <p className="text-sm text-muted">Sunucu uyku modunda: içeride oyuncu olmadığı için kapatıldı.</p>
+            <WakeButton serviceId={service.id} />
+          </div>
+        ) : (
+          <PowerButtons serviceId={service.id} />
+        )}
         {product.isFree && (
           <p className="mt-3 text-xs text-muted">
-            Ücretsiz sunucu: panele uzun süre girilmezse otomatik kapanır, uzun süre kullanılmazsa silinir.
+            Ücretsiz sunucu: oyuncu yokken otomatik uykuya geçer, panelden uyandırabilirsin. Uzun süre kullanılmazsa silinir.
           </p>
         )}
+        {service.billingCycle === "trial" && (
+          <p className="mt-3 text-xs text-gold">Premium deneme: {fmtDate(service.nextDueAt)} tarihinde sona erer.</p>
+        )}
       </Card>
+      {isMc && domain && (
+        <Card title="Bağlantı adresi">
+          <ActionForm action={setSubdomain} submit="Adresi kaydet">
+            <input type="hidden" name="serviceId" value={service.id} />
+            <SubdomainInput domain={domain} defaultValue={service.subdomain ?? ""} />
+          </ActionForm>
+        </Card>
+      )}
       <Card title="Konsol">
         <ServerConsole serviceId={service.id} />
       </Card>
@@ -147,9 +189,30 @@ export default async function ServicePage({
           </ul>
         )}
       </Card>
+      {isMc && (
+        <Card title="Eklenti ve mod kur">
+          <ModInstaller serviceId={service.id} />
+        </Card>
+      )}
       <Card title="Yedekler">
         <BackupButtons serviceId={service.id} backups={backups} />
       </Card>
+      {isMc && (
+        <Card title="Topluluk vitrini">
+          <ActionForm action={saveListing} submit="Kaydet">
+            <input type="hidden" name="serviceId" value={service.id} />
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="listed" defaultChecked={service.listed} /> Sunucumu herkese açık listede göster
+            </label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Başlık"><Input name="title" defaultValue={service.listingTitle ?? ""} maxLength={60} /></Field>
+              <Field label="Bağlantı adresi" hint="Boşsa sunucu adresin kullanılır"><Input name="address" defaultValue={service.listingAddress ?? ""} placeholder={address} /></Field>
+            </div>
+            <Field label="Açıklama"><Textarea name="description" rows={3} defaultValue={service.listingDescription ?? ""} className="font-sans" /></Field>
+            <Field label="Etiketler" hint="Virgülle: survival, skyblock, pvp"><Input name="tags" defaultValue={service.listingTags.join(", ")} /></Field>
+          </ActionForm>
+        </Card>
+      )}
       {!product.isFree && (
         <p className="text-sm text-muted">Yenileme tarihi: {fmtDate(service.nextDueAt)}</p>
       )}

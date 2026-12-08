@@ -15,6 +15,7 @@ export function billingAction(s: BillingInput, now: Date, cfg: BillingCfg): "rem
   if (!s.billingCycle || !s.nextDueAt) return null; // ücretsiz hizmet
   const due = s.nextDueAt.getTime();
   const t = now.getTime();
+  if (s.billingCycle === "trial") return t >= due && s.status !== "terminated" ? "terminate" : null;
   if (s.status === "suspended" && t >= due + cfg.terminateAfterDays * DAY) return "terminate";
   if (s.status !== "active") return null;
   if (t >= due + cfg.suspendAfterDays * DAY) return "suspend";
@@ -56,4 +57,18 @@ export function freeClaimDecision(i: FreeClaimInput): { ok: true; review: boolea
   if (i.sameIpClaims >= i.maxPerIp) return { ok: false, error: "Bu ağdan zaten ücretsiz sunucu alınmış." };
   // Aynı cihazdan başka hesapla alınmışsa otomatik reddetmek yerine admin onayına düşer
   return { ok: true, review: i.sameDeviceClaims > 0 };
+}
+
+export type SleepInput = { running: boolean; players: number; lastPlayerSeenAt: Date | null; startedAt: Date };
+
+/** Ücretsiz sunucu otomatik uyku: oyuncu yokken belirli süre sonra kapat. */
+export function sleepAction(i: SleepInput, now: Date, idleMinutes: number): "sleep" | "seen" | null {
+  if (i.players > 0) return "seen";
+  if (!i.running) return null;
+  const last = (i.lastPlayerSeenAt ?? i.startedAt).getTime();
+  return now.getTime() - last >= idleMinutes * 60_000 ? "sleep" : null;
+}
+
+export function trialAllowed(lastTrialAt: Date | null, now: Date, cooldownDays: number): boolean {
+  return !lastTrialAt || now.getTime() - lastTrialAt.getTime() >= cooldownDays * 86400_000;
 }

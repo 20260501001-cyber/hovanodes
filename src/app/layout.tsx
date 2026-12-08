@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Pixelify_Sans, Rubik } from "next/font/google";
+import { CurrencyProvider } from "@/components/currency";
+import { getTryRate } from "@/lib/currency";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin", "latin-ext"] });
+const rubik = Rubik({ variable: "--font-rubik", subsets: ["latin", "latin-ext"] });
+const pixel = Pixelify_Sans({ variable: "--font-pixel", subsets: ["latin", "latin-ext"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
@@ -12,14 +15,17 @@ export const metadata: Metadata = {
     template: "%s | Hova Nodes",
   },
   description:
-    "Türkiye lokasyonlu, düşük pingli Minecraft sunucu kiralama ve web hosting. Yeni üyelere ücretsiz Minecraft sunucusu.",
+    "Türkiye lokasyonlu Minecraft sunucu kiralama, 7/24 AFK bot, Discord bot ve web hosting. Yeni üyelere kalıcı ücretsiz Minecraft sunucusu.",
   openGraph: { type: "website", locale: "tr_TR", siteName: "Hova Nodes" },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const rate = await getTryRate().catch(() => 34);
   return (
-    <html lang="tr" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+    <html lang="tr" className={`${rubik.variable} ${pixel.variable} ${geistMono.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col font-sans">
+        <CurrencyProvider rate={rate}>{children}</CurrencyProvider>
+      </body>
     </html>
   );
 }

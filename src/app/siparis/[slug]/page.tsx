@@ -5,7 +5,9 @@ import { placeOrder } from "@/app/panel/actions";
 import { ActionForm } from "@/components/action-form";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { SubdomainInput } from "@/components/subdomain-input";
 import { Card, Field, Input, Select } from "@/components/ui";
+import { subdomainDomain } from "@/lib/cloudflare";
 import { db } from "@/db";
 import { products } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
@@ -30,6 +32,7 @@ export default async function OrderPage({ params }: { params: Promise<{ slug: st
   if (product.isFree) redirect("/panel/ucretsiz");
   const user = await getCurrentUser();
   const rate = await getTryRate();
+  const domain = product.category === "minecraft" ? await subdomainDomain() : null;
   const cycles = (Object.keys(CYCLES) as Cycle[]).filter((c) => product.pricesUsd[c] && product.polarProductIds[c]);
   const specs = product.specs as { memory?: number; cpu?: number; disk?: number; servicePlan?: string };
 
@@ -37,7 +40,8 @@ export default async function OrderPage({ params }: { params: Promise<{ slug: st
     <>
       <SiteHeader />
       <main className="mx-auto w-full max-w-2xl flex-1 px-6 py-16">
-        <h1 className="text-3xl font-bold">{product.name}</h1>
+        <p className="text-xs font-semibold uppercase tracking-widest text-accent">Siparişini yapılandır</p>
+        <h1 className="mt-2 text-3xl">{product.name}</h1>
         {product.description && <p className="mt-2 text-muted">{product.description}</p>}
         {specs.memory && (
           <p className="mt-2 text-sm text-muted">
@@ -60,6 +64,11 @@ export default async function OrderPage({ params }: { params: Promise<{ slug: st
                     ))}
                   </Select>
                 </Field>
+                {domain && (
+                  <Field label="Bağlantı adresi" hint="Oyuncularının sunucuna bağlanırken kullanacağı adres">
+                    <SubdomainInput domain={domain} required />
+                  </Field>
+                )}
                 {product.category === "web_hosting" && (
                   <Field label="Alan adı" hint="Alan adınızın DNS kayıtlarını bize yönlendirmeniz gerekir.">
                     <Input name="domain" placeholder="siteniz.com" required />

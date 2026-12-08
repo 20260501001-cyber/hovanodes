@@ -148,7 +148,7 @@ export async function saveProduct(_: FormState, fd: FormData): Promise<FormState
     return { error: "JSON alanlarından biri hatalı." };
   }
   const values = {
-    category: str(fd, "category") as "minecraft" | "web_hosting",
+    category: str(fd, "category") as "minecraft" | "web_hosting" | "discord_bot" | "afk",
     slug: str(fd, "slug").toLowerCase(),
     name: str(fd, "name"),
     description: str(fd, "description") || null,

@@ -85,7 +85,8 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   }
   await db.insert(signupFingerprints).values({ userId: user.id, ip, deviceHash: str(fd, "device") || null });
   await createSession(user.id);
-  redirect(user.roleId ? "/admin" : "/panel");
+  const next = str(fd, "next");
+  redirect(/^\/[a-z0-9/_-]*$/i.test(next) && !next.startsWith("//") ? next : user.roleId ? "/admin" : "/panel");
 }
 
 export async function logout() {

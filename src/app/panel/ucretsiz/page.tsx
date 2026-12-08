@@ -1,7 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
-import { Card, PageTitle } from "@/components/ui";
+import { SubdomainInput } from "@/components/subdomain-input";
+import { Card, Field, PageTitle } from "@/components/ui";
+import { subdomainDomain } from "@/lib/cloudflare";
 import { db } from "@/db";
 import { products } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
@@ -9,7 +11,8 @@ import { claimFreeServer } from "../actions";
 
 export default async function FreePage() {
   const user = await requireUser();
-  const [product] = await db.select().from(products).where(and(eq(products.isFree, true), eq(products.visible, true)));
+  const [product] = await db.select().from(products).where(and(eq(products.isFree, true), eq(products.category, "minecraft"), eq(products.visible, true)));
+  const domain = await subdomainDomain();
   const specs = (product?.specs ?? {}) as { memory?: number; cpu?: number; disk?: number };
   return (
     <>
@@ -24,12 +27,18 @@ export default async function FreePage() {
             </p>
             <ul className="list-inside list-disc text-sm text-muted">
               <li>E-posta onayı gereklidir.</li>
-              <li>Panele uzun süre girilmezse sunucu otomatik kapanır.</li>
+              <li>Oyuncu yokken sunucu uykuya geçer, panelden tek tıkla uyandırırsın.</li>
               <li>Uzun süre kullanılmayan ücretsiz sunucular silinir.</li>
               <li>Madencilik, DDoS aracı ve proxy kullanımı yasaktır.</li>
             </ul>
             {user.emailVerifiedAt ? (
-              <ActionForm action={claimFreeServer} submit="Ücretsiz sunucumu oluştur" />
+              <ActionForm action={claimFreeServer} submit="Ücretsiz sunucumu oluştur">
+                {domain && (
+                  <Field label="Bağlantı adresi" hint="Oyuncuların sunucuna bağlanırken kullanacağı adres">
+                    <SubdomainInput domain={domain} />
+                  </Field>
+                )}
+              </ActionForm>
             ) : (
               <p className="text-sm">Önce e-postanızı onaylayın. <Link href="/panel" className="underline">Panele dön</Link></p>
             )}

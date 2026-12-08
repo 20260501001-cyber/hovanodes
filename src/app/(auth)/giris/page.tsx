@@ -7,11 +7,12 @@ import { login } from "../actions";
 
 export const metadata: Metadata = { title: "Giriş yap", robots: { index: false } };
 
-export default function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const { next } = await searchParams;
   return (
     <>
       <h1 className="mb-6 text-xl font-bold">Giriş yap</h1>
-      <ActionForm action={login} submit="Giriş yap" buttonClass="w-full rounded-lg bg-accent py-2 font-medium text-background">
+      <ActionForm action={login} submit="Giriş yap" buttonClass="btn-mc w-full">
         <Field label="E-posta">
           <Input name="email" type="email" required autoComplete="email" />
         </Field>
@@ -22,6 +23,7 @@ export default function LoginPage() {
           <Input name="code" inputMode="numeric" autoComplete="one-time-code" placeholder="123456" />
         </Field>
         <FingerprintInput />
+        {next && <input type="hidden" name="next" value={next} />}
       </ActionForm>
       <div className="mt-6 flex justify-between text-sm text-muted">
         <Link href="/sifremi-unuttum" className="hover:text-foreground">Şifremi unuttum</Link>

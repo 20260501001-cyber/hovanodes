@@ -118,7 +118,7 @@ export const nodes = pgTable("nodes", {
 
 /* ---------- Ürünler ve hizmetler ---------- */
 
-export const productCategory = pgEnum("product_category", ["minecraft", "web_hosting"]);
+export const productCategory = pgEnum("product_category", ["minecraft", "web_hosting", "discord_bot", "afk"]);
 
 export const products = pgTable("products", {
   id: id(),
@@ -166,6 +166,23 @@ export const services = pgTable("services", {
   suspendedAt: timestamp("suspended_at", { withTimezone: true }),
   suspendReason: text("suspend_reason"),
   lastActivityAt: timestamp("last_activity_at", { withTimezone: true }), // ücretsiz sunucu hareketsizliği
+  // Bağlantı adresi ve subdomain (Cloudflare)
+  serverIp: text("server_ip"),
+  serverPort: integer("server_port"),
+  subdomain: text("subdomain").unique(),
+  dnsRecords: jsonb("dns_records").$type<string[]>().notNull().default([]),
+  // Otomatik uyku: son oyuncu görülme zamanı ve uyku durumu
+  lastPlayerSeenAt: timestamp("last_player_seen_at", { withTimezone: true }),
+  sleeping: boolean("sleeping").notNull().default(false),
+  // Topluluk vitrini
+  listed: boolean("listed").notNull().default(false),
+  listingTitle: text("listing_title"),
+  listingDescription: text("listing_description"),
+  listingAddress: text("listing_address"),
+  listingTags: jsonb("listing_tags").$type<string[]>().notNull().default([]),
+  playersOnline: integer("players_online"),
+  playersMax: integer("players_max"),
+  listingVotes: integer("listing_votes").notNull().default(0),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -247,3 +264,73 @@ export const announcements = pgTable("announcements", {
   published: boolean("published").notNull().default(false),
   createdAt: createdAt(),
 });
+
+/* ---------- Pazar yeri ve bakiye ---------- */
+
+export const marketStatus = pgEnum("market_status", ["pending", "approved", "rejected", "hidden"]);
+
+export const marketItems = pgTable("market_items", {
+  id: id(),
+  sellerId: uuid("seller_id").notNull().references(() => users.id),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  category: text("category").notNull(), // harita, eklenti-ayari, skript, modpack, kaynak-paketi, diger
+  priceUsd: numeric("price_usd", { precision: 10, scale: 2 }).notNull(),
+  fileName: text("file_name").notNull(),
+  filePath: text("file_path").notNull(),
+  fileSize: integer("file_size").notNull(),
+  status: marketStatus("status").notNull().default("pending"),
+  rejectReason: text("reject_reason"),
+  sales: integer("sales").notNull().default(0),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const marketPurchases = pgTable(
+  "market_purchases",
+  {
+    id: id(),
+    itemId: uuid("item_id").notNull().references(() => marketItems.id),
+    buyerId: uuid("buyer_id").notNull().references(() => users.id),
+    priceUsd: numeric("price_usd", { precision: 10, scale: 2 }).notNull(),
+    commissionUsd: numeric("commission_usd", { precision: 10, scale: 2 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("market_purchase_unique").on(t.itemId, t.buyerId)],
+);
+
+export const walletTransactions = pgTable("wallet_transactions", {
+  id: id(),
+  userId: uuid("user_id").notNull().references(() => users.id),
+  amountUsd: numeric("amount_usd", { precision: 12, scale: 2 }).notNull(), // + giriş, - çıkış
+  kind: text("kind").notNull(), // topup | purchase | sale | withdraw | refund | admin
+  ref: text("ref").unique(), // Polar sipariş ID'si vb. (tekrarı önler)
+  note: text("note"),
+  createdAt: createdAt(),
+});
+
+export const withdrawStatus = pgEnum("withdraw_status", ["pending", "paid", "rejected"]);
+
+export const withdrawals = pgTable("withdrawals", {
+  id: id(),
+  userId: uuid("user_id").notNull().references(() => users.id),
+  amountUsd: numeric("amount_usd", { precision: 12, scale: 2 }).notNull(),
+  details: text("details").notNull(), // şifreli: IBAN / ad soyad
+  status: withdrawStatus("status").notNull().default("pending"),
+  adminNote: text("admin_note"),
+  createdAt: createdAt(),
+  processedAt: timestamp("processed_at", { withTimezone: true }),
+});
+
+export const serverVotes = pgTable(
+  "server_votes",
+  {
+    id: id(),
+    serviceId: uuid("service_id").notNull().references(() => services.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    day: text("day").notNull(), // YYYY-MM-DD: kullanıcı başına günde 1 oy
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("server_votes_unique").on(t.serviceId, t.userId, t.day)],
+);

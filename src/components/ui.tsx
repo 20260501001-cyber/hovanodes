@@ -3,10 +3,8 @@ import type { ComponentProps, ReactNode } from "react";
 
 export const inputCls =
   "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground/60";
-export const btnPrimary =
-  "inline-flex items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-medium text-background hover:opacity-90 disabled:opacity-50";
-export const btnGhost =
-  "inline-flex items-center justify-center rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-surface disabled:opacity-50";
+export const btnPrimary = "btn-mc";
+export const btnGhost = "btn-mc-ghost";
 export const btnDanger =
   "inline-flex items-center justify-center rounded-lg border border-red-900 px-4 py-2 text-sm font-medium text-red-400 hover:bg-red-950/40";
 
@@ -34,7 +32,7 @@ export function Select(props: ComponentProps<"select">) {
 
 export function Card({ title, children, actions }: { title?: string; children: ReactNode; actions?: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-border bg-surface p-6">
+    <section className="card-mc p-6">
       {(title || actions) && (
         <div className="mb-4 flex items-center justify-between gap-4">
           {title && <h2 className="font-semibold">{title}</h2>}

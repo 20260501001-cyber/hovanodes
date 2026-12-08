@@ -1,0 +1,26 @@
+[Unit]
+Description=HovaAFK - Minecraft AFK bot servisi
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hovaafk
+Group=hovaafk
+WorkingDirectory=/opt/hovaafk
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning src/server.js
+Restart=always
+RestartSec=3
+# Ana process botlara "çık" der, 15 sn içinde kapanmayanlar öldürülür
+KillMode=mixed
+TimeoutStopSec=15
+LimitNOFILE=65535
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/hovaafk/data
+
+[Install]
+WantedBy=multi-user.target

@@ -23,6 +23,14 @@ async function main() {
       mc("mc-elmas", "Elmas", 16384, 400, 102400, 16.99),
       { category: "web_hosting" as const, slug: "web-baslangic", name: "Başlangıç", specs: { servicePlan: "Default Domain", sites: 1, diskGb: 10 }, pricesUsd: { monthly: 1.99 }, polarProductIds: {}, sortOrder: 100 },
       { category: "web_hosting" as const, slug: "web-pro", name: "Pro", specs: { servicePlan: "Default Domain", sites: 5, diskGb: 30 }, pricesUsd: { monthly: 3.99 }, polarProductIds: {}, sortOrder: 101 },
+      // Discord bot: egg ID'lerini kendi panelindeki Node.js / Python egg'lerine göre adminden düzelt
+      { category: "discord_bot" as const, slug: "bot-node", name: "Bot Node.js", specs: { nestId: 5, eggId: 15, memory: 512, cpu: 50, disk: 2048, runtime: "Node.js" }, pricesUsd: { monthly: 1.49 }, polarProductIds: {}, sortOrder: 200 },
+      { category: "discord_bot" as const, slug: "bot-python", name: "Bot Python", specs: { nestId: 5, eggId: 16, memory: 512, cpu: 50, disk: 2048, runtime: "Python" }, pricesUsd: { monthly: 1.49 }, polarProductIds: {}, sortOrder: 201 },
+      // AFK: afkPlan değeri AFK servisindeki plan ID'si (free, starter, plus, pro)
+      { category: "afk" as const, slug: "afk-ucretsiz", name: "AFK Ücretsiz", isFree: true, specs: { afkPlan: "free", bots: 1, features: ["12 saatlik oturum", "Anti-AFK"] }, pricesUsd: {}, polarProductIds: {}, sortOrder: 300 },
+      { category: "afk" as const, slug: "afk-starter", name: "AFK Starter", specs: { afkPlan: "starter", bots: 1, features: ["7/24 çevrimiçi", "Envanter", "Discord bildirimi"] }, pricesUsd: { monthly: 2.99 }, polarProductIds: {}, sortOrder: 301 },
+      { category: "afk" as const, slug: "afk-plus", name: "AFK Plus", specs: { afkPlan: "plus", bots: 5, popular: true, features: ["Hareket ve makro", "Proxy desteği", "Canlı görüntü"] }, pricesUsd: { monthly: 5.99 }, polarProductIds: {}, sortOrder: 302 },
+      { category: "afk" as const, slug: "afk-pro", name: "AFK Pro", specs: { afkPlan: "pro", bots: 15, features: ["Sınırsız sunucu ve makro", "Eşya tutma", "Öncelikli destek"] }, pricesUsd: { monthly: 9.99 }, polarProductIds: {}, sortOrder: 303 },
   ];
   await db.insert(products).values(rows).onConflictDoNothing();
   console.log("Örnek paketler eklendi.");

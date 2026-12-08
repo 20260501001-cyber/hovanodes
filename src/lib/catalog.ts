@@ -5,7 +5,7 @@ import { products } from "@/db/schema";
 export type CatalogItem = {
   slug: string;
   name: string;
-  category: "minecraft" | "web_hosting";
+  category: "minecraft" | "web_hosting" | "discord_bot" | "afk";
   isFree: boolean;
   description: string | null;
   specs: Record<string, unknown>;

@@ -62,11 +62,13 @@ export async function listNodes(cfg: PteroConfig) {
   return r.data.map((d) => d.attributes);
 }
 
-export async function freeAllocation(cfg: PteroConfig, nodeId: number): Promise<number> {
+export type Allocation = { id: number; ip: string; alias: string | null; port: number; assigned: boolean };
+
+export async function freeAllocation(cfg: PteroConfig, nodeId: number): Promise<Allocation> {
   for (let page = 1; page < 50; page++) {
-    const r = await app<List<{ id: number; assigned: boolean }>>(cfg, `/nodes/${nodeId}/allocations?per_page=100&page=${page}`);
+    const r = await app<List<Allocation>>(cfg, `/nodes/${nodeId}/allocations?per_page=100&page=${page}`);
     const free = r.data.find((a) => !a.attributes.assigned);
-    if (free) return free.attributes.id;
+    if (free) return free.attributes;
     if (!r.meta?.pagination || page >= r.meta.pagination.total_pages) break;
   }
   throw new Error(`Node ${nodeId} üzerinde boş port (allocation) yok`);
@@ -119,12 +121,12 @@ export async function createServer(
         backups: p.specs.backups ?? 0,
         allocations: p.specs.allocations ?? 1,
       },
-      allocation: { default: allocation },
+      allocation: { default: allocation.id },
       external_id: p.externalId,
       start_on_completion: true,
     }),
   });
-  return server.attributes;
+  return { ...server.attributes, allocation };
 }
 
 export const suspendServer = (cfg: PteroConfig, id: number) => app(cfg, `/servers/${id}/suspend`, { method: "POST" });
@@ -218,3 +220,10 @@ export async function backupDownloadUrl(cfg: PteroConfig, identifier: string, uu
   const r = await client<{ attributes: { url: string } }>(cfg, `/servers/${identifier}/backups/${uuid}/download`);
   return r.attributes.url;
 }
+
+/** Uzak bir dosyayı (örn. Modrinth) doğrudan sunucuya indirir. */
+export const pullFile = (cfg: PteroConfig, identifier: string, url: string, directory: string, filename: string) =>
+  client(cfg, `/servers/${identifier}/files/pull`, {
+    method: "POST",
+    body: JSON.stringify({ url, directory, filename, use_header: false, foreground: false }),
+  });

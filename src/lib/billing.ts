@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { coupons, invoices, products, services } from "@/db/schema";
+import { coupons, invoices, products, services, users, walletTransactions } from "@/db/schema";
 import { addMonths, CYCLES, type Cycle } from "./currency";
 import { audit, notifyDiscord } from "./notify";
 import type { PolarOrder, PolarSubscription } from "./polar";
@@ -16,6 +16,23 @@ export async function nextInvoiceNumber() {
 export async function handleOrderPaid(order: PolarOrder) {
   const [dup] = await db.select({ id: invoices.id }).from(invoices).where(eq(invoices.polarOrderId, order.id));
   if (dup) return "duplicate";
+
+  // 0) Bakiye yükleme
+  if (order.metadata?.topupUsd && order.metadata?.userId) {
+    const amount = Number(order.metadata.topupUsd);
+    const userId = String(order.metadata.userId);
+    if (!(amount > 0)) return "ignored";
+    const inserted = await db
+      .insert(walletTransactions)
+      .values({ userId, amountUsd: amount.toFixed(2), kind: "topup", ref: order.id, note: "Polar bakiye yükleme" })
+      .onConflictDoNothing()
+      .returning();
+    if (inserted.length) {
+      await db.update(users).set({ balanceUsd: sql`${users.balanceUsd} + ${amount.toFixed(2)}` }).where(eq(users.id, userId));
+      await audit(userId, "wallet.topup", order.id, { amount });
+    }
+    return "topup";
+  }
 
   const invoiceId = order.metadata?.invoiceId ? String(order.metadata.invoiceId) : null;
   const [invoice] = invoiceId ? await db.select().from(invoices).where(eq(invoices.id, invoiceId)) : [];

@@ -14,7 +14,7 @@ export default async function RegisterPage() {
     <>
       <h1 className="text-xl font-bold">Hesap oluştur</h1>
       <p className="mb-6 mt-1 text-sm text-muted">E-postanı onayla, ücretsiz Minecraft sunucunu al.</p>
-      <ActionForm action={register} submit="Kayıt ol" buttonClass="w-full rounded-lg bg-accent py-2 font-medium text-background">
+      <ActionForm action={register} submit="Kayıt ol" buttonClass="btn-mc w-full">
         <Field label="Ad soyad">
           <Input name="name" required autoComplete="name" />
         </Field>

@@ -10,6 +10,9 @@ import { saveProduct } from "../actions";
 
 const MC_EXAMPLE = { nestId: 1, eggId: 3, memory: 4096, cpu: 100, disk: 25600, databases: 1, backups: 2, popular: false };
 const WEB_EXAMPLE = { servicePlan: "Default Domain", sites: 1, diskGb: 10 };
+const BOT_EXAMPLE = { nestId: 5, eggId: 15, memory: 512, cpu: 50, disk: 2048, runtime: "Node.js" };
+const AFK_EXAMPLE = { afkPlan: "plus", bots: 5, features: ["Hareket ve makro", "Proxy desteği"] };
+const CAT: Record<string, string> = { minecraft: "Minecraft", web_hosting: "Web hosting", discord_bot: "Discord bot", afk: "AFK bot" };
 
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
   await requirePermission("products.manage");
@@ -25,7 +28,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           <tr key={p.id}>
             <Td>{p.name} {p.isFree && <span className="text-xs text-muted">(ücretsiz)</span>}</Td>
             <Td className="font-mono text-xs">{p.slug}</Td>
-            <Td>{p.category === "minecraft" ? "Minecraft" : "Web hosting"}</Td>
+            <Td>{CAT[p.category] ?? p.category}</Td>
             <Td>{p.pricesUsd.monthly ? formatUsd(p.pricesUsd.monthly) : "-"}</Td>
             <Td>{p.visible ? "Evet" : "Hayır"}</Td>
             <Td><Link href={`?edit=${p.id}`} className="underline">Düzenle</Link></Td>
@@ -40,6 +43,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
               <Select name="category" defaultValue={current?.category ?? "minecraft"}>
                 <option value="minecraft">Minecraft (Pterodactyl)</option>
                 <option value="web_hosting">Web hosting (Plesk)</option>
+                <option value="discord_bot">Discord bot (Pterodactyl, Node.js/Python egg)</option>
+                <option value="afk">AFK bot planı (Hova AFK)</option>
               </Select>
             </Field>
             <Field label="Ad"><Input name="name" defaultValue={current?.name} required /></Field>
@@ -49,7 +54,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           </div>
           <Field label="Açıklama"><Input name="description" defaultValue={current?.description ?? ""} /></Field>
           <div className="grid gap-4 lg:grid-cols-3">
-            <Field label="Özellikler (JSON)" hint={`Minecraft: memory/disk MB, cpu %. Örnek: ${JSON.stringify(MC_EXAMPLE)} · Web: ${JSON.stringify(WEB_EXAMPLE)}`}>
+            <Field label="Özellikler (JSON)" hint={`Minecraft: memory/disk MB, cpu %. Örnek: ${JSON.stringify(MC_EXAMPLE)} · Web: ${JSON.stringify(WEB_EXAMPLE)} · Discord bot: ${JSON.stringify(BOT_EXAMPLE)} · AFK: ${JSON.stringify(AFK_EXAMPLE)}`}>
               <Textarea name="specs" rows={10} defaultValue={j(current?.specs ?? MC_EXAMPLE)} className="text-xs" />
             </Field>
             <Field label="Fiyatlar USD (JSON)" hint='Dönemler: monthly, quarterly, yearly'>

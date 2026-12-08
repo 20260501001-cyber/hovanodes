@@ -95,6 +95,40 @@ Sonra `systemctl restart wings`.
 - Özellikler JSON: Minecraft için `nestId`, `eggId` (Pterodactyl'deki Paper/Forge egg'i), `memory`, `disk` (MB), `cpu` (%). Web için Plesk `servicePlan` adı.
 - Polar'da her paket ve dönem için **abonelik ürünü** oluştur, ürün ID'lerini `{"monthly": "..."}` şeklinde gir.
 
+## 7. Subdomain (Cloudflare)
+
+Müşteriler sunucu alırken `isim.play.hovanodes.com` gibi bir bağlantı adresi seçer.
+- Cloudflare > My Profile > API Tokens: **Zone.DNS Edit** yetkili, sadece ilgili zone için token oluştur.
+- Ayarlar > Cloudflare: token, Zone ID (alan adının Overview sayfasında) ve sonek (`play.hovanodes.com` gibi).
+- Kurulum bitince A kaydı (node IP), port 25565 değilse `_minecraft._tcp` SRV kaydı otomatik açılır. Sunucu silinince kayıtlar da silinir.
+- Kayıtlar DNS only (gri bulut) açılır, Minecraft trafiği Cloudflare proxy'sinden geçmez.
+
+## 8. Hova AFK servisi (afk.hovanodes.com)
+
+AFK bot motoru `afk/` klasöründe ayrı bir servis olarak çalışır, hesap Hova Nodes ile ortaktır.
+
+```bash
+cp afk/.env.example afk/.env
+openssl rand -hex 32   # HOVA_SHARED_SECRET
+nano afk/.env          # BASE_URL=https://afk.hovanodes.com, HOVA_PUBLIC_URL, HOVA_SHARED_SECRET, ADMIN_EMAILS boş kalabilir
+```
+
+- Ana `.env` içine `COOKIE_DOMAIN=.hovanodes.com` ekle (tek giriş için şart).
+- Admin > AFK sistemi: iç adres `http://afk:3100` (Docker), genel adres `https://afk.hovanodes.com`, ortak anahtar `afk/.env` ile aynı.
+- Nginx'te `afk.hovanodes.com` için `127.0.0.1:3100`'e proxy aç (`afk/deploy/nginx.conf` örneği, canlı görüntü için websocket başlıkları dahil).
+- Giriş, kayıt ve ödeme Hova'dan yapılır. Paddle/Shopier değişkenlerini boş bırak.
+- AFK planlarını satmak için Ürünler'de kategori "AFK bot planı", özellikler `{"afkPlan":"plus","bots":5}`. Ödeme gelince plan AFK servisinde açılır, askı/silmede ücretsize düşer.
+- Plan limitleri (bot, sunucu, makro, proxy) Admin > AFK sistemi > "Plan limitleri" bağlantısından (Hova admin hesabınla otomatik giriş).
+
+## 9. Pazar yeri, bakiye, deneme ve uyku
+
+- **Pazar yeri:** Ayarlar > Pazar yeri: aç/kapat, komisyon %, en az para çekme, en büyük dosya. Ürünler Admin > Pazar yeri'nde onaylanır. Dosyalar `uploads` volume'unda durur.
+- **Bakiye yükleme:** Polar'da tek seferlik ürünler oluştur (örn. $5, $10, $25), Ayarlar > `wallet.topupProducts` alanına `{"5":"prod_..","10":"prod_.."}` gir.
+- **Para çekme:** Kullanıcı talep eder, tutar bakiyeden ayrılır. Admin ödemeyi elle yapar ve "Ödendi" işaretler ya da reddeder (bakiyeye iade).
+- **Premium deneme:** Ayarlar > Deneme: süre (saat) ve kullanıcı başına bekleme günü. Süre bitince sunucu silinir.
+- **Otomatik uyku:** Ücretsiz sunucuda belirlenen dakika oyuncu olmazsa sunucu kapanır, müşteri panelden "Uyandır" ile açar. Bağlanınca otomatik açılma için node'a bir uyandırma eklentisi/proxy gerekir.
+- **Mod/eklenti kurma:** Modrinth'ten arama ve tek tık kurulum, ayar gerekmez.
+
 ## Yedekleme
 
 Veritabanını her gün yedekle:

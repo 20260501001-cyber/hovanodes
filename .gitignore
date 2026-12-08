@@ -39,3 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+!.env.example
+!afk/.env.example
+/data/
+afk/node_modules/
+afk/data/
+dump.rdb

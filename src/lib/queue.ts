@@ -3,7 +3,7 @@ import IORedis from "ioredis";
 
 export const QUEUE = "hova-jobs";
 
-export type JobName = "provision" | "suspend" | "unsuspend" | "terminate" | "billing-sweep" | "inactivity-sweep";
+export type JobName = "provision" | "suspend" | "unsuspend" | "terminate" | "billing-sweep" | "inactivity-sweep" | "status-sweep";
 export type JobData = { serviceId?: string; reason?: string; actorId?: string | null };
 
 const g = globalThis as unknown as { hovaQueue?: Queue; hovaRedis?: IORedis };

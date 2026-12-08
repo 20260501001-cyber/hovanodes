@@ -6,6 +6,7 @@ import { QUEUE, queue, redis, type JobData, type JobName } from "@/lib/queue";
 async function main() {
   await queue().upsertJobScheduler("billing-sweep", { pattern: "0 * * * *" }, { name: "billing-sweep" });
   await queue().upsertJobScheduler("inactivity-sweep", { pattern: "*/30 * * * *" }, { name: "inactivity-sweep" });
+  await queue().upsertJobScheduler("status-sweep", { pattern: "*/5 * * * *" }, { name: "status-sweep" });
 
   const worker = new Worker<JobData>(
     QUEUE,

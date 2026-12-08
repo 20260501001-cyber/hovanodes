@@ -14,6 +14,12 @@ const GROUPS: [string, string][] = [
   ["currency.", "Kur"],
   ["billing.", "Faturalama otomasyonu"],
   ["free.", "Ücretsiz sunucu"],
+  ["sleep.", "Ücretsiz sunucu"],
+  ["trial.", "Premium deneme"],
+  ["market.", "Pazar yeri ve bakiye"],
+  ["wallet.", "Pazar yeri ve bakiye"],
+  ["afk.", "AFK servisi"],
+  ["cloudflare.", "Cloudflare (subdomain)"],
 ];
 
 export default async function SettingsPage() {

@@ -24,6 +24,25 @@ export const SETTING_DEFS = {
   "free.inactiveDeleteDays": { label: "Ücretsiz: hareketsizlikte silme (gün)", default: "10" },
   "free.maxPerIp": { label: "Ücretsiz: aynı IP'den en fazla sunucu", default: "1" },
   "free.extraBlockedDomains": { label: "Ek engelli e-posta alan adları (virgülle)", default: "" },
+  "sleep.enabled": { label: "Ücretsiz sunucularda otomatik uyku (true/false)", default: "true" },
+  "sleep.idleMinutes": { label: "Oyuncu yokken uykuya geçme (dakika)", default: "15" },
+  "trial.enabled": { label: "Premium deneme açık (true/false)", default: "true" },
+  "trial.hours": { label: "Deneme süresi (saat)", default: "3" },
+  "trial.cooldownDays": { label: "Aynı kullanıcı tekrar deneme (gün)", default: "3" },
+  "market.enabled": { label: "Pazar yeri açık (true/false)", default: "true" },
+  "market.commissionPercent": { label: "Pazar yeri komisyonu (%)", default: "15" },
+  "market.minWithdrawUsd": { label: "En az para çekme (USD)", default: "10" },
+  "market.maxFileMb": { label: "En büyük dosya (MB)", default: "100" },
+  "wallet.topupProducts": {
+    label: 'Bakiye yükleme Polar ürünleri (JSON, örn. {"5":"prod_id","10":"prod_id"})',
+    default: "{}",
+  },
+  "cloudflare.apiToken": { label: "Cloudflare API token (DNS düzenleme yetkili)", default: "", secret: true },
+  "cloudflare.zoneId": { label: "Cloudflare Zone ID", default: "" },
+  "cloudflare.domain": { label: "Subdomain alan adı (örn. hovanodes.net)", default: "" },
+  "afk.internalUrl": { label: "AFK servisi iç adresi", default: "http://127.0.0.1:3200" },
+  "afk.publicUrl": { label: "AFK paneli adresi", default: "https://afk.hovanodes.com" },
+  "afk.sharedSecret": { label: "AFK servisi ortak gizli anahtar", default: "", secret: true },
 } as const satisfies Record<string, { label: string; default: string; secret?: boolean }>;
 
 export type SettingKey = keyof typeof SETTING_DEFS;

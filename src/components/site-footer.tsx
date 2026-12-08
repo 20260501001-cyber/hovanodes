@@ -2,15 +2,18 @@ import Link from "next/link";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border">
+    <footer>
+      <div className="grass" aria-hidden />
       <div className="mx-auto grid max-w-6xl gap-8 px-6 py-12 text-sm text-muted sm:grid-cols-3">
         <div>
-          <p className="font-semibold text-foreground">Hova Nodes</p>
-          <p className="mt-2">Türkiye lokasyonlu Minecraft sunucu kiralama ve web hosting.</p>
+          <p className="font-display text-lg text-foreground">Hova Nodes</p>
+          <p className="mt-2">Minecraft sunucu, AFK bot, Discord bot ve web hosting.</p>
         </div>
         <div className="flex flex-col gap-2">
-          <Link href="/#minecraft" className="hover:text-foreground">Minecraft Hosting</Link>
-          <Link href="/#web-hosting" className="hover:text-foreground">Web Hosting</Link>
+          <Link href="/#paketler" className="hover:text-foreground">Minecraft, Bot ve Web Hosting</Link>
+          <Link href="/afk" className="hover:text-foreground">AFK Bot</Link>
+          <Link href="/pazar" className="hover:text-foreground">Pazar Yeri</Link>
+          <Link href="/sunucular" className="hover:text-foreground">Sunucu Listesi</Link>
           <Link href="/#sss" className="hover:text-foreground">Sıkça Sorulan Sorular</Link>
         </div>
         <div className="flex flex-col gap-2">

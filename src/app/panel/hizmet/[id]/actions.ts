@@ -1,8 +1,15 @@
 "use server";
 
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { str, type FormState } from "@/lib/form";
+import { db } from "@/db";
+import { services } from "@/db/schema";
+import { dnsExists, subdomainDomain, validSubdomain } from "@/lib/cloudflare";
+import { bool, str, type FormState } from "@/lib/form";
+import { LOADERS, resolveDownload, searchMods, type Loader, type ModHit } from "@/lib/modrinth";
+import { ownedService } from "@/lib/ownership";
 import * as ptero from "@/lib/providers/pterodactyl";
+import { syncDns } from "@/lib/provisioning";
 import { pteroContext } from "@/lib/server-panel";
 
 const safePath = (p: string) => {
@@ -64,4 +71,79 @@ export async function backupDownload(serviceId: string, uuid: string) {
   const c = await pteroContext(serviceId);
   if (!c) return null;
   return ptero.backupDownloadUrl(c.cfg, c.identifier, uuid);
+}
+
+/* ---------- Uyandırma ---------- */
+
+export async function wakeAction(serviceId: string) {
+  const c = await pteroContext(serviceId);
+  if (!c) return { error: "Sunucuya erişilemiyor." };
+  await ptero.power(c.cfg, c.identifier, "start");
+  await db.update(services).set({ sleeping: false, lastPlayerSeenAt: new Date() }).where(eq(services.id, serviceId));
+  return { ok: "Sunucu uyanıyor, birkaç saniye içinde açılır." };
+}
+
+/* ---------- Eklenti / mod kurma (Modrinth) ---------- */
+
+export async function searchModsAction(query: string, loader: string, version: string): Promise<{ hits?: ModHit[]; error?: string }> {
+  if (!(loader in LOADERS)) return { error: "Geçersiz yükleyici." };
+  try {
+    return { hits: await searchMods(query.slice(0, 80), loader as Loader, version.slice(0, 12)) };
+  } catch {
+    return { error: "Arama yapılamadı." };
+  }
+}
+
+export async function installModAction(serviceId: string, projectId: string, loader: string, version: string) {
+  const c = await pteroContext(serviceId);
+  if (!c) return { error: "Sunucuya erişilemiyor." };
+  if (!(loader in LOADERS)) return { error: "Geçersiz yükleyici." };
+  try {
+    const f = await resolveDownload(projectId, loader as Loader, version);
+    await ptero.pullFile(c.cfg, c.identifier, f.url, f.dir, f.filename);
+    return { ok: `${f.filename} ${f.dir} klasörüne indiriliyor. Sunucuyu yeniden başlatın.` };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Kurulamadı." };
+  }
+}
+
+/* ---------- Subdomain ---------- */
+
+export async function setSubdomain(_: FormState, fd: FormData): Promise<FormState> {
+  const s = await ownedService(str(fd, "serviceId"));
+  if (!s) return { error: "Hizmet bulunamadı." };
+  if (!(await subdomainDomain())) return { error: "Subdomain sistemi henüz açık değil." };
+  const name = str(fd, "subdomain").toLowerCase();
+  const err = validSubdomain(name);
+  if (err) return { error: err };
+  if (name === s.subdomain) return { ok: "Değişiklik yok." };
+  const [taken] = await db.select({ id: services.id }).from(services).where(eq(services.subdomain, name));
+  if (taken || (await dnsExists(name).catch(() => true))) return { error: "Bu isim kullanılıyor." };
+  await db.update(services).set({ subdomain: name }).where(eq(services.id, s.id));
+  await syncDns(s.id);
+  revalidatePath(`/panel/hizmet/${s.id}`);
+  return { ok: "Bağlantı adresi güncellendi. DNS birkaç dakika içinde yayılır." };
+}
+
+/* ---------- Topluluk vitrini ---------- */
+
+export async function saveListing(_: FormState, fd: FormData): Promise<FormState> {
+  const s = await ownedService(str(fd, "serviceId"));
+  if (!s) return { error: "Hizmet bulunamadı." };
+  const title = str(fd, "title").slice(0, 60);
+  const description = str(fd, "description").slice(0, 1000);
+  const listed = bool(fd, "listed");
+  if (listed && (title.length < 3 || description.length < 10)) return { error: "Başlık ve açıklama girin." };
+  const tags = str(fd, "tags")
+    .split(",")
+    .map((t) => t.trim().toLowerCase())
+    .filter(Boolean)
+    .slice(0, 6);
+  await db
+    .update(services)
+    .set({ listed, listingTitle: title, listingDescription: description, listingTags: tags, listingAddress: str(fd, "address").slice(0, 100) || null })
+    .where(eq(services.id, s.id));
+  revalidatePath(`/panel/hizmet/${s.id}`);
+  revalidatePath("/sunucular");
+  return { ok: listed ? "Sunucunuz vitrinde." : "Vitrin kaydı kapatıldı." };
 }

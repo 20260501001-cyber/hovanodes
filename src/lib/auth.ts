@@ -42,6 +42,8 @@ export async function createSession(userId: string) {
     sameSite: "lax",
     path: "/",
     expires: expiresAt,
+    // AFK alt alan adının (afk.domain.com) aynı oturumu okuyabilmesi için örn. ".hovanodes.com"
+    ...(process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}),
   });
 }
 
@@ -49,14 +51,18 @@ export async function destroySession() {
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
   if (token) await db.delete(sessions).where(eq(sessions.id, sha256(token)));
-  jar.delete(COOKIE);
+  jar.set(COOKIE, "", { path: "/", maxAge: 0, ...(process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}) });
 }
 
 export type CurrentUser = typeof users.$inferSelect & { permissions: string[]; roleName: string | null };
 
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const token = (await cookies()).get(COOKIE)?.value;
-  if (!token) return null;
+  return token ? userFromToken(token) : null;
+});
+
+/** Ham oturum anahtarından kullanıcıyı bulur (AFK servisi SSO için). */
+export async function userFromToken(token: string): Promise<CurrentUser | null> {
   const [row] = await db
     .select({ user: users, role: roles })
     .from(sessions)
@@ -65,7 +71,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     .where(and(eq(sessions.id, sha256(token)), gt(sessions.expiresAt, new Date())));
   if (!row || row.user.bannedAt) return null;
   return { ...row.user, permissions: row.role?.permissions ?? [], roleName: row.role?.name ?? null };
-});
+}
 
 export function can(user: CurrentUser | null, perm: Permission) {
   return !!user && (user.permissions.includes("*") || user.permissions.includes(perm));
