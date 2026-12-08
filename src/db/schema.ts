@@ -174,6 +174,7 @@ export const services = pgTable("services", {
   // Otomatik uyku: son oyuncu görülme zamanı ve uyku durumu
   lastPlayerSeenAt: timestamp("last_player_seen_at", { withTimezone: true }),
   sleeping: boolean("sleeping").notNull().default(false),
+  cpuHighSince: timestamp("cpu_high_since", { withTimezone: true }), // kötüye kullanım: yüksek CPU başlangıcı
   // Topluluk vitrini
   listed: boolean("listed").notNull().default(false),
   listingTitle: text("listing_title"),
@@ -334,3 +335,17 @@ export const serverVotes = pgTable(
   },
   (t) => [uniqueIndex("server_votes_unique").on(t.serviceId, t.userId, t.day)],
 );
+
+/* ---------- Kötüye kullanım izleme ---------- */
+
+export const abuseKind = pgEnum("abuse_kind", ["cpu", "disk", "miner"]);
+
+export const abuseEvents = pgTable("abuse_events", {
+  id: id(),
+  serviceId: uuid("service_id").notNull().references(() => services.id, { onDelete: "cascade" }),
+  kind: abuseKind("kind").notNull(),
+  detail: text("detail").notNull(),
+  suspended: boolean("suspended").notNull().default(false),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  createdAt: createdAt(),
+});

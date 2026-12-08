@@ -1,8 +1,8 @@
-import { eq, inArray, sql } from "drizzle-orm";
+import { eq, inArray, isNull, sql } from "drizzle-orm";
 import { logout } from "@/app/(auth)/actions";
 import { AppShell, type NavGroup, type NavItem } from "@/components/app-shell";
 import { db } from "@/db";
-import { marketItems, services, tickets, users, withdrawals } from "@/db/schema";
+import { abuseEvents, marketItems, services, tickets, users, withdrawals } from "@/db/schema";
 import { can, requirePermission, type Permission } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -11,12 +11,13 @@ export const metadata = { title: "Admin", robots: { index: false } };
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requirePermission("admin.access");
   const n = async (q: Promise<{ n: number }[]>) => Number((await q)[0]?.n ?? 0) || undefined;
-  const [openTickets, failed, pendingItems, pendingWd, flagged] = await Promise.all([
+  const [openTickets, failed, pendingItems, pendingWd, flagged, abuse] = await Promise.all([
     n(db.select({ n: sql<number>`count(*)` }).from(tickets).where(inArray(tickets.status, ["open", "customer_reply"]))),
     n(db.select({ n: sql<number>`count(*)` }).from(services).where(eq(services.status, "failed"))),
     n(db.select({ n: sql<number>`count(*)` }).from(marketItems).where(eq(marketItems.status, "pending"))),
     n(db.select({ n: sql<number>`count(*)` }).from(withdrawals).where(eq(withdrawals.status, "pending"))),
     n(db.select({ n: sql<number>`count(*)` }).from(users).where(eq(users.flaggedForReview, true))),
+    n(db.select({ n: sql<number>`count(*)` }).from(abuseEvents).where(isNull(abuseEvents.resolvedAt))),
   ]);
   const item = (href: string, label: string, icon: NavItem["icon"], perm: Permission, badge?: number): NavItem & { perm: Permission } => ({
     href, label, icon, perm, badge,
@@ -29,6 +30,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         item("/admin/hizmetler", "Hizmetler", "server", "services.manage", failed),
         item("/admin/kullanicilar", "Kullanıcılar", "users", "users.manage", flagged),
         item("/admin/destek", "Destek", "help", "tickets.reply", openTickets),
+        item("/admin/guvenlik", "Güvenlik", "shield", "services.manage", abuse),
       ],
     },
     {

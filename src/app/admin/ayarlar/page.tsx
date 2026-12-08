@@ -20,6 +20,7 @@ const GROUPS: [string, string][] = [
   ["wallet.", "Pazar yeri ve bakiye"],
   ["afk.", "AFK servisi"],
   ["cloudflare.", "Cloudflare (subdomain)"],
+  ["abuse.", "Kötüye kullanım izleme"],
 ];
 
 export default async function SettingsPage() {

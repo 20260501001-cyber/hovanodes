@@ -8,6 +8,7 @@ import { pteroConfig, provision, suspend, terminate, unsuspend } from "./provisi
 import { billingAction, freeServerAction, sleepAction } from "./rules";
 import { getBool, getNumber } from "./settings";
 import type { JobData, JobName } from "./queue";
+import { abuseScan, abuseSweep } from "./abuse";
 
 export async function runJob(name: JobName, data: JobData) {
   switch (name) {
@@ -25,6 +26,10 @@ export async function runJob(name: JobName, data: JobData) {
       return inactivitySweep();
     case "status-sweep":
       return statusSweep();
+    case "abuse-sweep":
+      return abuseSweep();
+    case "abuse-scan":
+      return abuseScan(data.serviceId);
   }
 }
 

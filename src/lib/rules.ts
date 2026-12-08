@@ -72,3 +72,29 @@ export function sleepAction(i: SleepInput, now: Date, idleMinutes: number): "sle
 export function trialAllowed(lastTrialAt: Date | null, now: Date, cooldownDays: number): boolean {
   return !lastTrialAt || now.getTime() - lastTrialAt.getTime() >= cooldownDays * 86400_000;
 }
+
+/* ---------- Kötüye kullanım ---------- */
+
+export type AbuseCfg = { cpuPercent: number; cpuMinutes: number; diskLimitGb: number };
+
+/** CPU: sınırın %X'ini aşan kullanım belirli süre sürerse ihlal. Disk: GB sınırı aşılırsa ihlal. */
+export function abuseCheck(
+  i: { cpuAbsolute: number; cpuLimit: number; diskBytes: number; cpuHighSince: Date | null },
+  now: Date,
+  cfg: AbuseCfg,
+): { cpuHighSince: Date | null; cpu: string | null; disk: string | null } {
+  const ratio = i.cpuLimit > 0 ? (i.cpuAbsolute / i.cpuLimit) * 100 : i.cpuAbsolute;
+  const high = cfg.cpuPercent > 0 && ratio >= cfg.cpuPercent;
+  const since = high ? (i.cpuHighSince ?? now) : null;
+  const mins = since ? (now.getTime() - since.getTime()) / 60_000 : 0;
+  const cpu = high && mins >= cfg.cpuMinutes ? `CPU %${Math.round(ratio)} seviyesinde ${Math.round(mins)} dakikadır` : null;
+  const gb = i.diskBytes / 1024 ** 3;
+  const disk = cfg.diskLimitGb > 0 && gb > cfg.diskLimitGb ? `Disk ${gb.toFixed(1)} GB (sınır ${cfg.diskLimitGb} GB)` : null;
+  return { cpuHighSince: since, cpu, disk };
+}
+
+const MINER_NAME = /(xmrig|minerd|cpuminer|nbminer|t-rex|lolminer|phoenixminer|ethminer|cgminer|bfgminer|srbminer|gminer|nanominer|teamredminer|ccminer|kawpow|xmr-stak|cryptonight)/i;
+const MINER_TEXT = /(stratum\+(tcp|ssl|tls)|xmrig|nicehash|minexmr|supportxmr|moneroocean|hashvault|unmineable|2miners|nanopool|herominers|"donate-level")/i;
+
+export const minerName = (name: string) => MINER_NAME.test(name);
+export const minerText = (text: string) => MINER_TEXT.exec(text)?.[0] ?? null;

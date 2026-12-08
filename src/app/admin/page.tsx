@@ -1,9 +1,9 @@
-import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { Badge, Card, Empty, fmtDate, PageTitle, StatTile } from "@/components/ui";
 import { db } from "@/db";
-import { invoices, marketItems, products, services, tickets, users, withdrawals } from "@/db/schema";
+import { abuseEvents, invoices, marketItems, products, services, tickets, users, withdrawals } from "@/db/schema";
 import { formatUsd } from "@/lib/currency";
 
 export default async function AdminHome() {
@@ -11,7 +11,7 @@ export default async function AdminHome() {
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const weekAgo = new Date(now.getTime() - 7 * 86400_000);
   const count = async (q: Promise<{ n: number }[]>) => Number((await q)[0]?.n ?? 0);
-  const [userCount, newUsers, active, suspended, failed, openTickets, flagged, pendingItems, pendingWd] = await Promise.all([
+  const [userCount, newUsers, active, suspended, failed, openTickets, flagged, pendingItems, pendingWd, abuse] = await Promise.all([
     count(db.select({ n: sql<number>`count(*)` }).from(users)),
     count(db.select({ n: sql<number>`count(*)` }).from(users).where(gte(users.createdAt, weekAgo))),
     count(db.select({ n: sql<number>`count(*)` }).from(services).where(eq(services.status, "active"))),
@@ -21,6 +21,7 @@ export default async function AdminHome() {
     count(db.select({ n: sql<number>`count(*)` }).from(users).where(eq(users.flaggedForReview, true))),
     count(db.select({ n: sql<number>`count(*)` }).from(marketItems).where(eq(marketItems.status, "pending"))),
     count(db.select({ n: sql<number>`count(*)` }).from(withdrawals).where(eq(withdrawals.status, "pending"))),
+    count(db.select({ n: sql<number>`count(*)` }).from(abuseEvents).where(isNull(abuseEvents.resolvedAt))),
   ]);
   const [{ total }] = await db
     .select({ total: sql<string>`coalesce(sum(${invoices.amountUsd}), 0)` })
@@ -44,6 +45,7 @@ export default async function AdminHome() {
   ]);
 
   const todo: [number, string, string][] = [
+    [abuse, "kötüye kullanım uyarısı", "/admin/guvenlik"],
     [failed, "kurulumu başarısız hizmet", "/admin/hizmetler?status=failed"],
     [openTickets, "yanıt bekleyen destek talebi", "/admin/destek"],
     [flagged, "onay bekleyen hesap", "/admin/kullanicilar?flagged=1"],

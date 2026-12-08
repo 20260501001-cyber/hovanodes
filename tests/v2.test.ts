@@ -49,3 +49,29 @@ describe("subdomain", () => {
     expect(validSubdomain("a")).not.toBeNull();
   });
 });
+
+import { abuseCheck, minerName, minerText } from "@/lib/rules";
+
+describe("kötüye kullanım", () => {
+  const cfg = { cpuPercent: 95, cpuMinutes: 30, diskLimitGb: 20 };
+  it("yüksek CPU'yu süre dolunca bildirir", () => {
+    const first = abuseCheck({ cpuAbsolute: 99, cpuLimit: 100, diskBytes: 0, cpuHighSince: null }, now, cfg);
+    expect(first.cpuHighSince).toEqual(now);
+    expect(first.cpu).toBeNull();
+    const later = abuseCheck({ cpuAbsolute: 198, cpuLimit: 200, diskBytes: 0, cpuHighSince: min(31) }, now, cfg);
+    expect(later.cpu).toContain("CPU");
+  });
+  it("CPU düşünce sayaç sıfırlanır", () => {
+    expect(abuseCheck({ cpuAbsolute: 40, cpuLimit: 100, diskBytes: 0, cpuHighSince: min(20) }, now, cfg).cpuHighSince).toBeNull();
+  });
+  it("disk sınırı aşılınca bildirir", () => {
+    expect(abuseCheck({ cpuAbsolute: 0, cpuLimit: 100, diskBytes: 21 * 1024 ** 3, cpuHighSince: null }, now, cfg).disk).toContain("21.0 GB");
+    expect(abuseCheck({ cpuAbsolute: 0, cpuLimit: 100, diskBytes: 5 * 1024 ** 3, cpuHighSince: null }, now, cfg).disk).toBeNull();
+  });
+  it("madenci dosyasını ve havuz adresini tanır", () => {
+    expect(minerName("xmrig")).toBe(true);
+    expect(minerName("paper.jar")).toBe(false);
+    expect(minerText('{"url":"stratum+tcp://pool.example:3333"}')).toBe("stratum+tcp");
+    expect(minerText("motd=Hos geldin")).toBeNull();
+  });
+});
