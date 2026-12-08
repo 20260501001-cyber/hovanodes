@@ -8,7 +8,8 @@ import { products, serverSoftware } from "@/db/schema";
 import { requirePermission } from "@/lib/auth";
 import { CYCLES, formatUsd, type Cycle } from "@/lib/currency";
 import { hasSetting } from "@/lib/settings";
-import { saveProduct, syncPolarProducts } from "../actions";
+import { polarOrganization } from "@/lib/polar";
+import { polarAllowMultiple, saveProduct, syncPolarProducts } from "../actions";
 
 const EXAMPLES: Record<string, object> = {
   web_hosting: { servicePlan: "Default Domain", sites: 1, diskGb: 10 },
@@ -31,6 +32,12 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const current = edit ? rows.find((r) => r.id === edit) : undefined;
   const showForm = !!current || !!yeni;
   const polarReady = await hasSetting("polar.accessToken");
+  // Çoklu abonelik kapalıysa ikinci sunucu alımı Polar'da "You already have an active subscription" hatası verir.
+  const multiOff = polarReady
+    ? await polarOrganization()
+        .then((o) => o?.subscription_settings?.allow_multiple_subscriptions === false)
+        .catch(() => false)
+    : false;
   const cycles = Object.keys(CYCLES) as Cycle[];
   const softwareRows = await db.select().from(serverSoftware).orderBy(asc(serverSoftware.category), asc(serverSoftware.sortOrder));
   const sp = (current?.specs ?? {}) as { memory?: number; disk?: number; cpu?: number; databases?: number; backups?: number; allocations?: number; popular?: boolean; software?: string[]; defaultSoftware?: string };
@@ -57,6 +64,17 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           <Icon name="alert" className="h-5 w-5 shrink-0 text-gold" />
           <p className="flex-1 text-muted">Polar erişim anahtarı girilmemiş. Ürünleri Polar&apos;a otomatik göndermek için önce Ayarlar &gt; Polar ödeme bölümünü doldur.</p>
           <Link href="/admin/ayarlar" className="btn-xs">Ayarlara git</Link>
+        </div>
+      )}
+
+      {multiOff && (
+        <div className="card-mc flex flex-wrap items-center gap-4 p-5 text-[15px]">
+          <Icon name="alert" className="h-5 w-5 shrink-0 text-redstone" />
+          <p className="min-w-0 flex-1 text-muted">
+            <span className="font-semibold text-foreground">Polar&apos;da çoklu abonelik kapalı.</span> Bir müşteri ikinci sunucusunu alırken &quot;You already have an active subscription&quot; hatası alır.
+            Polar panelinde Settings &gt; Subscriptions &gt; Allow multiple subscriptions açılmalı.
+          </p>
+          <ActionForm action={polarAllowMultiple} submit="Şimdi aç" buttonClass="btn-xs btn-xs-ok" className="flex items-center gap-2" />
         </div>
       )}
 

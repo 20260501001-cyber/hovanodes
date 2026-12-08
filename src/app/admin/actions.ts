@@ -20,6 +20,7 @@ import { PERMISSIONS, requirePermission, type Permission } from "@/lib/auth";
 import { encrypt } from "@/lib/crypto";
 import { bool, num, str, type FormState } from "@/lib/form";
 import { audit, mailLayout, sendMail } from "@/lib/notify";
+import { enableMultipleSubscriptions } from "@/lib/polar";
 import { syncProductToPolar } from "@/lib/polar-sync";
 import * as ptero from "@/lib/providers/pterodactyl";
 import * as plesk from "@/lib/providers/plesk";
@@ -467,4 +468,21 @@ export async function toggleAnnouncement(id: string) {
   const [a] = await db.select().from(announcements).where(eq(announcements.id, id));
   if (a) await db.update(announcements).set({ published: !a.published }).where(eq(announcements.id, id));
   revalidatePath("/admin/duyurular");
+}
+
+/** Polar'da müşteri başına birden fazla aboneliğe izin verir. */
+export async function polarAllowMultiple(): Promise<FormState> {
+  const me = await requirePermission("products.manage");
+  try {
+    await enableMultipleSubscriptions();
+    await audit(me.id, "polar.multiSubs");
+    revalidatePath("/admin/urunler");
+    return { ok: "Polar'da çoklu abonelik açıldı. Müşteriler artık birden fazla sunucu alabilir." };
+  } catch (e) {
+    console.error("[polar multi]", e);
+    return {
+      error:
+        "Otomatik açılamadı (token'da organizations:write izni yok olabilir). Polar panelinde Settings > Subscriptions > Allow multiple subscriptions seçeneğini aç.",
+    };
+  }
 }

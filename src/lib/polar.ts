@@ -168,3 +168,36 @@ export type PolarSubscription = {
   cancel_at_period_end?: boolean;
   metadata?: Record<string, string | number | boolean>;
 };
+
+/* ---------- Organizasyon: çoklu abonelik ----------
+ * Polar varsayılan olarak müşteri başına tek aktif abonelik izin verir ("You already have an active subscription").
+ * Her sunucu ayrı abonelik olduğu için Settings > Subscriptions > "Allow multiple subscriptions" açık olmalı.
+ */
+type SubscriptionSettings = {
+  allow_multiple_subscriptions: boolean;
+  proration_behavior: string;
+  benefit_revocation_grace_period: number;
+  prevent_trial_abuse: boolean;
+  allow_customer_updates: boolean;
+};
+type PolarOrg = { id: string; name: string; subscription_settings?: SubscriptionSettings | null };
+
+export async function polarOrganization(): Promise<PolarOrg | null> {
+  const r = await polarFetch<{ items: PolarOrg[] }>("/v1/organizations/?limit=1");
+  return r.items?.[0] ?? null;
+}
+
+/** Çoklu aboneliği API ile açar. Token'da organizations:write izni yoksa hata verir. */
+export async function enableMultipleSubscriptions() {
+  const org = await polarOrganization();
+  if (!org) throw new Error("Polar organizasyonu bulunamadı");
+  const cur = org.subscription_settings;
+  const settings: SubscriptionSettings = {
+    allow_multiple_subscriptions: true,
+    proration_behavior: cur?.proration_behavior ?? "prorate",
+    benefit_revocation_grace_period: cur?.benefit_revocation_grace_period ?? 0,
+    prevent_trial_abuse: cur?.prevent_trial_abuse ?? false,
+    allow_customer_updates: cur?.allow_customer_updates ?? true,
+  };
+  await polarFetch(`/v1/organizations/${org.id}`, { method: "PATCH", body: JSON.stringify({ subscription_settings: settings }) });
+}
