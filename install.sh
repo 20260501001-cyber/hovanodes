@@ -15,7 +15,9 @@ die()  { echo -e "${R}HATA:${N} $*"; exit 1; }
 [ "${VERSION_ID:-}" = "24.04" ] || warn "Ubuntu 24.04 için yazıldı, sende ${VERSION_ID:-?} var. Devam ediliyor."
 
 REPO="https://github.com/20260501001-cyber/hovanodes.git"
-DIR="${HOVA_DIR:-/opt/hovanodes}"
+SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Betik zaten indirilmiş reponun içinden çalışıyorsa orayı kullan
+if [ -z "${HOVA_DIR:-}" ] && [ -f "$SELF_DIR/docker-compose.yml" ] && [ -d "$SELF_DIR/.git" ]; then DIR="$SELF_DIR"; else DIR="${HOVA_DIR:-/opt/hovanodes}"; fi
 
 # ---------- Sorular ----------
 ask() { local v; read -rp "$1 " v; echo "${v:-$2}"; }
@@ -54,7 +56,8 @@ ufw --force enable >/dev/null
 # ---------- Kod ----------
 if [ -d "$DIR/.git" ]; then
   say "Kod güncelleniyor ($DIR)"
-  git -C "$DIR" pull --ff-only
+  git config --global --add safe.directory "$DIR"
+  git -C "$DIR" pull --ff-only || warn "git pull yapılamadı, mevcut kodla devam ediliyor."
 else
   say "Kod indiriliyor ($DIR)"
   git clone "$REPO" "$DIR"

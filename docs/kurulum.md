@@ -5,13 +5,15 @@
 Önce DNS'te alan adını, `www` ve `afk` alt alan adlarını sunucunun IP'sine yönlendir (A kaydı). Sonra:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/20260501001-cyber/hovanodes/main/install.sh -o install.sh
-sudo bash install.sh
+sudo git clone https://github.com/20260501001-cyber/hovanodes.git /opt/hovanodes
+sudo bash /opt/hovanodes/install.sh
 ```
+
+Repo gizli olduğu için `git clone` GitHub kullanıcı adını ve şifre yerine bir token ister (GitHub > Settings > Developer settings > Fine-grained token, sadece bu repo için "Contents: Read").
 
 Betik alan adını ve e-postanı sorar, gerisini kendisi yapar: Docker, Nginx, güvenlik duvarı, rastgele anahtarlarla `.env`, AFK servisi ve tek giriş ayarı, veritabanı, yönetici hesabı, örnek paketler, Let's Encrypt SSL (otomatik yenileme) ve günlük yedek. Sonunda yönetici şifresini ekrana yazar. Güncellemek için aynı komutu tekrar çalıştır, `.env` dosyalarına dokunmaz.
 
-Repo gizliyse `curl` yerine `git clone` ile indirip `sudo bash hovanodes/install.sh` çalıştır. Aşağıdaki adımlar elle kurulum içindir.
+Aşağıdaki adımlar elle kurulum içindir.
 
 
 ## 1. Docker
