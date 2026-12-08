@@ -17,7 +17,7 @@ export const btnDanger =
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block space-y-1.5">
-      <span className="text-sm font-medium text-foreground/90">{label}</span>
+      <span className="block text-sm font-medium text-foreground/90">{label}</span>
       {children}
       {hint && <span className="block text-xs leading-relaxed text-muted">{hint}</span>}
     </label>

@@ -77,10 +77,10 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   if (user.bannedAt) return { error: "Hesabınız askıya alınmış. Destek ile iletişime geçin." };
   if (user.totpEnabled && user.totpSecret) {
     const code = str(fd, "code");
-    if (!code) return { error: "İki adımlı doğrulama kodunu girin." };
+    if (!code) return { need2fa: true };
     if (!verifyTotp(decrypt(user.totpSecret), code)) {
       fail(ip);
-      return { error: "Doğrulama kodu hatalı." };
+      return { need2fa: true, error: "Doğrulama kodu hatalı. Uygulamadaki güncel kodu gir." };
     }
   }
   await db.insert(signupFingerprints).values({ userId: user.id, ip, deviceHash: str(fd, "device") || null });
@@ -91,7 +91,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
 
 export async function logout() {
   await destroySession();
-  redirect("/");
+  redirect("/giris?cikis=1");
 }
 
 export async function verifyEmailToken(token: string): Promise<boolean> {
@@ -140,6 +140,7 @@ export async function resetPassword(_: FormState, fd: FormData): Promise<FormSta
   const token = str(fd, "token");
   const password = str(fd, "password");
   if (password.length < 8) return { error: "Şifre en az 8 karakter olmalı." };
+  if (fd.has("password2") && str(fd, "password2") !== password) return { error: "Şifreler birbiriyle aynı değil." };
   const [row] = await db
     .select()
     .from(emailTokens)

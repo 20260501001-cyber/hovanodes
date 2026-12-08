@@ -8,7 +8,7 @@ import { faqs } from "@/content/home";
 import { db } from "@/db";
 import { services, users } from "@/db/schema";
 import { afkStats } from "@/lib/afk";
-import { getCatalog, type CatalogItem } from "@/lib/catalog";
+import { getCatalog, specsOf } from "@/lib/catalog";
 
 // Paketler ve istatistikler adminden/veritabanından gelir; sayfa 60 saniyede bir yenilenir.
 export const revalidate = 60;
@@ -25,22 +25,6 @@ const FALLBACK: Record<string, PlanCard[]> = {
     { name: "Elmas", priceUsd: 16.99, specs: ["16 GB RAM", "100 GB NVMe", "7/24 aktif"], href: "/kayit", cta: "Paketi seç" },
   ],
 };
-
-function specsOf(c: CatalogItem): string[] {
-  const s = c.specs as Record<string, unknown>;
-  const n = (v: unknown) => Number(v ?? 0);
-  const gb = (mb: unknown) => (n(mb) >= 1024 ? `${+(n(mb) / 1024).toFixed(1)} GB` : `${n(mb)} MB`);
-  switch (c.category) {
-    case "minecraft":
-      return [`${gb(s.memory)} RAM`, `%${n(s.cpu)} CPU`, `${gb(s.disk)} NVMe`, c.isFree ? "Otomatik uyku" : "7/24 aktif"];
-    case "discord_bot":
-      return [`${gb(s.memory)} RAM`, `${gb(s.disk)} disk`, String(s.runtime ?? "Node.js / Python"), "7/24 açık"];
-    case "web_hosting":
-      return [`${n(s.sites) || 1} web sitesi`, `${n(s.diskGb)} GB NVMe`, "Ücretsiz SSL", "Plesk panel"];
-    case "afk":
-      return [`${n(s.bots) || 1} AFK bot`, ...(Array.isArray(s.features) ? (s.features as string[]) : ["7/24 çevrimiçi"])];
-  }
-}
 
 async function loadData() {
   const catalog = await getCatalog();

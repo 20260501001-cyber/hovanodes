@@ -49,7 +49,9 @@ export async function billingSweep(now = new Date()) {
   for (const { s, email, product } of rows) {
     const action = billingAction(s, now, cfg);
     try {
-      if (action === "remind") {
+      if (action === "remind" && s.cancelRequestedAt) {
+        await db.update(services).set({ reminderSentAt: now }).where(eq(services.id, s.id)); // iptal edilmiş: hatırlatma yok
+      } else if (action === "remind") {
         await sendMail(
           email,
           "Hizmetinizin yenileme tarihi yaklaşıyor",
@@ -60,7 +62,7 @@ export async function billingSweep(now = new Date()) {
         );
         await db.update(services).set({ reminderSentAt: now }).where(eq(services.id, s.id));
       } else if (action === "suspend") {
-        await suspend(s.id, "Ödeme gecikti");
+        await suspend(s.id, s.cancelRequestedAt ? "Müşteri tarafından iptal edildi" : "Ödeme gecikti");
       } else if (action === "terminate") {
         await terminate(s.id, s.billingCycle === "trial" ? "Deneme süresi bitti" : "Ödeme yapılmadığı için silindi");
       }

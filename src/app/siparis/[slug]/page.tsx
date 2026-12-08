@@ -1,17 +1,16 @@
 import { and, eq } from "drizzle-orm";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { placeOrder } from "@/app/panel/actions";
-import { ActionForm } from "@/components/action-form";
+import { Icon } from "@/components/icons";
+import { OrderForm } from "@/components/order-form";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { SubdomainInput } from "@/components/subdomain-input";
-import { Card, Field, Input, Select } from "@/components/ui";
-import { subdomainDomain } from "@/lib/cloudflare";
 import { db } from "@/db";
 import { products } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { CYCLES, formatTry, formatUsd, getTryRate, type Cycle } from "@/lib/currency";
+import { subdomainDomain } from "@/lib/cloudflare";
+import { getTryRate } from "@/lib/currency";
 
 export const dynamic = "force-dynamic";
 
@@ -29,59 +28,22 @@ export default async function OrderPage({ params }: { params: Promise<{ slug: st
   const { slug } = await params;
   const product = await load(slug);
   if (!product) notFound();
-  if (product.isFree) redirect("/panel/ucretsiz");
-  const user = await getCurrentUser();
-  const rate = await getTryRate();
+  if (product.isFree) redirect(product.category === "afk" ? "/afk/panel" : "/panel/ucretsiz");
+  // Giriş yapmış kullanıcı siparişini panel içinde tamamlar.
+  if (await getCurrentUser()) redirect(`/panel/market/${product.slug}`);
+  const rate = await getTryRate().catch(() => 34);
   const domain = product.category === "minecraft" ? await subdomainDomain() : null;
-  const cycles = (Object.keys(CYCLES) as Cycle[]).filter((c) => product.pricesUsd[c] && product.polarProductIds[c]);
-  const specs = product.specs as { memory?: number; cpu?: number; disk?: number; servicePlan?: string };
 
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-2xl flex-1 px-6 py-16">
-        <p className="text-[15px] font-medium text-muted">Siparişini yapılandır</p>
-        <h1 className="mt-2 text-3xl">{product.name}</h1>
-        {product.description && <p className="mt-2 text-muted">{product.description}</p>}
-        {specs.memory && (
-          <p className="mt-2 text-sm text-muted">
-            {specs.memory / 1024} GB RAM · %{specs.cpu} CPU · {(specs.disk ?? 0) / 1024} GB disk
-          </p>
-        )}
-        <div className="mt-8">
-          <Card>
-            {cycles.length === 0 ? (
-              <p className="text-sm text-muted">Bu paket şu an satışta değil.</p>
-            ) : (
-              <ActionForm action={placeOrder} submit={user ? "Ödemeye geç" : "Giriş yap ve devam et"}>
-                <input type="hidden" name="slug" value={product.slug} />
-                <Field label="Ödeme dönemi">
-                  <Select name="cycle" defaultValue={cycles[0]}>
-                    {cycles.map((c) => (
-                      <option key={c} value={c}>
-                        {CYCLES[c].label}: {formatUsd(product.pricesUsd[c])} ({formatTry(product.pricesUsd[c], rate)})
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-                {domain && (
-                  <Field label="Bağlantı adresi" hint="Oyuncularının sunucuna bağlanırken kullanacağı adres">
-                    <SubdomainInput domain={domain} required />
-                  </Field>
-                )}
-                {product.category === "web_hosting" && (
-                  <Field label="Alan adı" hint="Alan adınızın DNS kayıtlarını bize yönlendirmeniz gerekir.">
-                    <Input name="domain" placeholder="siteniz.com" required />
-                  </Field>
-                )}
-                <Field label="Kupon kodu (varsa)"><Input name="coupon" /></Field>
-                <p className="text-xs text-muted">
-                  Ödeme Polar güvenli ödeme sayfasında USD olarak alınır. TL tutarı bilgilendirme amaçlıdır.
-                </p>
-              </ActionForm>
-            )}
-          </Card>
-        </div>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-12 sm:px-6 sm:py-16">
+        <Link href="/#paketler" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
+          <Icon name="arrow" className="h-4 w-4 rotate-180" /> Tüm paketler
+        </Link>
+        <h1 className="mt-4 text-[34px] font-bold leading-tight tracking-tight sm:text-[42px]">{product.name}</h1>
+        <p className="mb-8 mt-2 text-[17px] text-muted">Dönemi seç ve devam et. Hesabın yoksa bir sonraki adımda birkaç saniyede açabilirsin.</p>
+        <OrderForm product={product} rate={rate} domain={domain} loggedIn={false} />
       </main>
       <SiteFooter />
     </>

@@ -1,13 +1,16 @@
 import { and, asc, eq } from "drizzle-orm";
 import { ActionForm } from "@/components/action-form";
+import { InfoList } from "@/components/info-list";
 import { SubdomainInput } from "@/components/subdomain-input";
-import { Card, Field, PageTitle, Select } from "@/components/ui";
+import { Card, Empty, Field, PageTitle } from "@/components/ui";
 import { db } from "@/db";
 import { products } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { subdomainDomain } from "@/lib/cloudflare";
 import { getBool, getNumber } from "@/lib/settings";
 import { startTrial } from "../actions";
+
+export const metadata = { title: "Premium deneme" };
 
 export default async function TrialPage() {
   await requireUser();
@@ -20,33 +23,57 @@ export default async function TrialPage() {
     .from(products)
     .where(and(eq(products.category, "minecraft"), eq(products.isFree, false), eq(products.visible, true)))
     .orderBy(asc(products.sortOrder));
+
   return (
     <>
-      <PageTitle>Premium deneme</PageTitle>
-      <Card>
-        {!enabled ? (
-          <p className="text-sm text-muted">Premium deneme şu an kapalı.</p>
-        ) : (
-          <ActionForm action={startTrial} submit={`${hours} saatlik denemeyi başlat`}>
-            <p className="text-sm text-muted">
-              Dilediğin üst paketi kart bilgisi vermeden {hours} saat boyunca ücretsiz dene. Süre bitince deneme sunucusu silinir. Deneme hakkı {cooldown} günde bir yenilenir.
-            </p>
-            <Field label="Paket">
-              <Select name="slug">
-                {rows.map((p) => {
-                  const s = p.specs as { memory?: number };
-                  return <option key={p.id} value={p.slug}>{p.name}{s.memory ? ` (${s.memory / 1024} GB RAM)` : ""}</option>;
+      <PageTitle description={`Satın almadan önce istediğin paketi ${hours} saat boyunca, kart bilgisi vermeden dene.`}>Premium deneme</PageTitle>
+      {!enabled || rows.length === 0 ? (
+        <Empty icon="bolt">Premium deneme şu an kapalı.</Empty>
+      ) : (
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+          <Card title="Paketini seç" icon="server">
+            <ActionForm action={startTrial} submit={`${hours} saatlik denemeyi başlat`} buttonClass="btn-mc !py-3" className="space-y-6">
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {rows.map((p, i) => {
+                  const s = p.specs as { memory?: number; cpu?: number; disk?: number };
+                  return (
+                    <label
+                      key={p.id}
+                      className="cursor-pointer rounded-2xl border border-border bg-panel p-4 transition hover:border-border-2 has-[:checked]:border-accent has-[:checked]:bg-accent/[0.06]"
+                    >
+                      <input type="radio" name="slug" value={p.slug} defaultChecked={i === 0} className="sr-only" />
+                      <span className="flex items-center gap-3">
+                        <span className="thumb-grass h-9 w-9 shrink-0 rounded-xl" />
+                        <span className="text-[15px] font-semibold">{p.name}</span>
+                      </span>
+                      <span className="mt-3 block text-sm text-muted">
+                        {s.memory ? `${s.memory / 1024} GB RAM` : ""}
+                        {s.cpu ? ` · %${s.cpu} CPU` : ""}
+                        {s.disk ? ` · ${s.disk / 1024} GB disk` : ""}
+                      </span>
+                    </label>
+                  );
                 })}
-              </Select>
-            </Field>
-            {domain && (
-              <Field label="Bağlantı adresi (isteğe bağlı)">
-                <SubdomainInput domain={domain} />
-              </Field>
-            )}
-          </ActionForm>
-        )}
-      </Card>
+              </div>
+              {domain && (
+                <Field label="Bağlantı adresi (isteğe bağlı)">
+                  <SubdomainInput domain={domain} />
+                </Field>
+              )}
+            </ActionForm>
+          </Card>
+          <Card title="Nasıl çalışır" icon="help">
+            <InfoList
+              items={[
+                ["bolt", "Hemen kurulur", "Seçtiğin paket birkaç saniye içinde hazır olur, tüm panel özellikleri açıktır."],
+                ["calendar", `${hours} saat sürer`, "Süre dolunca deneme sunucusu ve dosyaları otomatik olarak silinir."],
+                ["gift", "Ücret alınmaz", `Kart bilgisi istemeyiz. Deneme hakkın ${cooldown || 3} günde bir yenilenir.`],
+                ["download", "Dosyalarını koru", "Beğenirsen süre bitmeden yedek al ya da dosyalarını indir, aynı paketi satın alıp yükle."],
+              ]}
+            />
+          </Card>
+        </div>
+      )}
     </>
   );
 }

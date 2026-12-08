@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { CurrencySwitch } from "./currency";
+import { HeaderAuth } from "./header-auth";
 import { Icon } from "./icons";
 
 const links = [
@@ -31,12 +32,7 @@ export function SiteHeader() {
           <div className="hidden sm:block">
             <CurrencySwitch />
           </div>
-          <Link href="/giris" className="hidden rounded-xl px-3.5 py-2 text-[15px] font-medium text-muted hover:text-foreground sm:block">
-            Giriş yap
-          </Link>
-          <Link href="/kayit" className="btn-mc !py-2.5">
-            Hesap aç
-          </Link>
+          <HeaderAuth />
           <details className="relative lg:hidden">
             <summary className="grid h-11 w-11 cursor-pointer list-none place-items-center rounded-xl text-muted hover:bg-surface hover:text-foreground [&::-webkit-details-marker]:hidden">
               <Icon name="menu" className="h-5 w-5" />
@@ -47,7 +43,7 @@ export function SiteHeader() {
                   {l.label}
                 </Link>
               ))}
-              <Link href="/giris" className="block rounded-xl px-3 py-2.5 text-[15px] hover:bg-white/5">Giriş yap</Link>
+              <HeaderAuth mobile />
               <div className="px-3 pt-2 pb-1"><CurrencySwitch /></div>
             </div>
           </details>

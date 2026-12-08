@@ -145,6 +145,21 @@ nano afk/.env          # BASE_URL=https://afk.hovanodes.com, HOVA_PUBLIC_URL, HO
 - **Otomatik uyku:** Ücretsiz sunucuda belirlenen dakika oyuncu olmazsa sunucu kapanır, müşteri panelden "Uyandır" ile açar. Bağlanınca otomatik açılma için node'a bir uyandırma eklentisi/proxy gerekir.
 - **Mod/eklenti kurma:** Modrinth'ten arama ve tek tık kurulum, ayar gerekmez.
 
+## 10. Şirket bilgileri ve yasal sayfalar
+
+Admin > Ayarlar > **Şirket bilgileri** bölümünde şirket unvanı (varsayılan Hova Network Ltd), Companies House şirket numarası,
+kayıtlı ofis adresi, VAT ve ICO numarası ile iletişim e-postaları girilir. Bu bilgiler alt bilgide ve /kurumsal, /kullanim-sartlari,
+/gizlilik, /cerez-politikasi, /iade-politikasi sayfalarında otomatik görünür. Boş bırakılan alanlar sayfalarda hiç gösterilmez.
+
+Admin şifresini unuttuysan sunucuda:
+
+```bash
+cd /opt/hovanodes
+docker compose run --rm migrate npm run -s admin:create -- senin@mailin YeniSifre123
+```
+
+Bu komut şifreyi sıfırlar ve 2FA'yı kapatır.
+
 ## Yedekleme
 
 Veritabanını her gün yedekle:

@@ -11,6 +11,7 @@ import { ownedService } from "@/lib/ownership";
 import * as ptero from "@/lib/providers/pterodactyl";
 import { syncDns } from "@/lib/provisioning";
 import { pteroContext } from "@/lib/server-panel";
+import { setCancelAtPeriodEnd } from "@/lib/polar";
 
 const safePath = (p: string) => {
   const clean = "/" + p.replace(/\\/g, "/").split("/").filter((x) => x && x !== "..").join("/");
@@ -146,4 +147,22 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
   revalidatePath(`/panel/hizmet/${s.id}`);
   revalidatePath("/sunucular");
   return { ok: listed ? "Sunucunuz vitrinde." : "Vitrin kaydı kapatıldı." };
+}
+
+/** Hizmeti dönem sonunda iptal et / iptali geri al. */
+export async function toggleCancel(_: FormState, fd: FormData): Promise<FormState> {
+  const service = await ownedService(str(fd, "serviceId"));
+  if (!service || !service.billingCycle || service.billingCycle === "trial") return { error: "Bu hizmet iptal edilemez." };
+  const cancel = str(fd, "cancel") === "1";
+  if (service.polarSubscriptionId) {
+    try {
+      await setCancelAtPeriodEnd(service.polarSubscriptionId, cancel);
+    } catch (e) {
+      console.error("[cancel]", e);
+      return { error: "Ödeme sağlayıcısına ulaşılamadı. Biraz sonra tekrar dene ya da destek talebi aç." };
+    }
+  }
+  await db.update(services).set({ cancelRequestedAt: cancel ? new Date() : null }).where(eq(services.id, service.id));
+  revalidatePath(`/panel/hizmet/${service.id}`);
+  return { ok: cancel ? "İptal talebin alındı. Hizmet dönem sonuna kadar çalışmaya devam eder." : "İptal geri alındı, hizmetin yenilenmeye devam edecek." };
 }

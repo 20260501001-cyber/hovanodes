@@ -6,6 +6,7 @@ import { saveSettings } from "../actions";
 
 const GROUPS: [string, string][] = [
   ["site.", "Site"],
+  ["company.", "Şirket bilgileri (alt bilgi ve yasal sayfalarda görünür)"],
   ["polar.", "Polar ödeme"],
   ["resend.", "E-posta (Resend)"],
   ["mail.", "E-posta (Resend)"],

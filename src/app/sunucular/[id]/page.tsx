@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Icon } from "@/components/icons";
 import { and, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -30,22 +32,48 @@ export default async function ServerDetail({ params }: { params: Promise<{ id: s
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-14">
-        <div className="card-mc p-8">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <h1 className="text-3xl">{s.listingTitle}</h1>
-            <span className={s.playersOnline !== null ? "text-accent" : "text-muted"}>
-              {s.playersOnline !== null ? `● ${s.playersOnline} / ${s.playersMax ?? "?"} oyuncu` : "Şu an kapalı"}
-            </span>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-3 py-4 sm:px-4">
+        <section className="shell-panel px-6 py-10 sm:px-12 sm:py-12">
+          <Link href="/sunucular" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
+            <Icon name="arrow" className="h-4 w-4 rotate-180" /> Sunucu listesi
+          </Link>
+          <div className="mt-6 flex flex-wrap items-center gap-5">
+            <span className="thumb-grass h-16 w-16 shrink-0 rounded-2xl" />
+            <div className="min-w-0 flex-1">
+              <h1 className="text-[30px] font-bold leading-tight tracking-tight sm:text-[38px]">{s.listingTitle}</h1>
+              <p className={"mt-1 inline-flex items-center gap-1.5 text-[15px] " + (s.playersOnline !== null ? "text-accent" : "text-faint")}>
+                <span className={"h-2 w-2 rounded-full " + (s.playersOnline !== null ? "bg-accent" : "bg-faint")} />
+                {s.playersOnline !== null ? `Çevrimiçi · ${s.playersOnline} / ${s.playersMax ?? "?"} oyuncu` : "Şu an kapalı"}
+              </p>
+            </div>
           </div>
-          <p className="mt-2 text-sm text-muted">{s.listingTags.map((t) => "#" + t).join(" ")}</p>
-          <p className="mt-6 whitespace-pre-wrap text-muted">{s.listingDescription}</p>
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            {address && <CopyAddress address={address} />}
-            <VoteButton serviceId={s.id} />
-            <span className="text-sm text-muted">▲ {s.listingVotes} oy</span>
+          <div className="mt-8 grid gap-4 md:grid-cols-[minmax(0,1fr)_300px]">
+            <div className="card-mc p-6">
+              <p className="text-lg font-bold">Hakkında</p>
+              <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed text-muted">{s.listingDescription || "Sunucu sahibi henüz açıklama yazmamış."}</p>
+              {s.listingTags.length > 0 && (
+                <p className="mt-5 flex flex-wrap gap-1.5 text-xs text-muted">
+                  {s.listingTags.map((t) => (
+                    <Link key={t} href={`/sunucular?etiket=${encodeURIComponent(t)}`} className="rounded-md bg-surface-2 px-2 py-1 hover:text-foreground">{t}</Link>
+                  ))}
+                </p>
+              )}
+            </div>
+            <div className="card-mc space-y-4 p-6">
+              <div>
+                <p className="text-sm text-muted">Bağlantı adresi</p>
+                <div className="mt-2">{address ? <CopyAddress address={address} /> : <p className="text-[15px] text-faint">Adres paylaşılmamış</p>}</div>
+              </div>
+              <div className="border-t border-border pt-4">
+                <p className="text-sm text-muted">Topluluk oyu</p>
+                <div className="mt-2 flex items-center gap-3">
+                  <VoteButton serviceId={s.id} />
+                  <span className="text-[15px] font-semibold">{s.listingVotes} oy</span>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
       </main>
       <SiteFooter />
     </>

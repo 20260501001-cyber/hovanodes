@@ -1,16 +1,42 @@
+import { LegalNav } from "@/components/legal-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { getCompany } from "@/lib/company";
 
-export default function LegalLayout({ children }: { children: React.ReactNode }) {
+export const dynamic = "force-dynamic";
+
+export default async function LegalLayout({ children }: { children: React.ReactNode }) {
+  const c = await getCompany();
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16 text-sm leading-7 text-muted [&_h1]:mb-6 [&_h1]:text-3xl [&_h1]:font-bold [&_h1]:text-foreground [&_h2]:mb-2 [&_h2]:mt-8 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_li]:ml-5 [&_li]:list-disc">
-        {children}
-        <p className="mt-12 text-xs">
-          Bu metin taslaktır ve yayına alınmadan önce bir hukukçu tarafından gözden geçirilmelidir. Son güncelleme: Aralık 2026.
-        </p>
-      </main>
+      <div className="mx-auto grid w-full max-w-7xl flex-1 gap-4 px-3 py-4 sm:px-4 lg:grid-cols-[280px_minmax(0,1fr)]">
+        <aside className="lg:sticky lg:top-[100px] lg:self-start">
+          <div className="shell-panel p-3">
+            <p className="px-3.5 pb-2 pt-2 text-sm font-semibold text-faint">Yasal belgeler</p>
+            <LegalNav />
+          </div>
+          <div className="shell-panel mt-4 hidden p-6 text-sm leading-relaxed text-muted lg:block">
+            <p className="font-semibold text-foreground">Hizmet sağlayıcı</p>
+            <p className="mt-2">{c.name}</p>
+            <p>{c.jurisdiction} sicilinde kayıtlı</p>
+            {c.number && <p>Şirket no. {c.number}</p>}
+            {c.address && <p className="mt-2 whitespace-pre-line">{c.address}</p>}
+            {c.legalEmail && (
+              <a href={`mailto:${c.legalEmail}`} className="mt-2 block text-link hover:underline">
+                {c.legalEmail}
+              </a>
+            )}
+          </div>
+        </aside>
+        <main className="shell-panel legal-prose px-6 py-10 sm:px-12 sm:py-14">
+          {children}
+          <p className="mt-14 border-t border-border pt-6 text-[13px] leading-relaxed text-faint">
+            Bu belge {c.name} tarafından yayımlanmıştır. Türkçe metin ile başka bir dildeki metin arasında fark olursa, tüketici olarak
+            sahip olduğun zorunlu haklar saklı kalmak kaydıyla Türkçe metin esas alınır.
+          </p>
+        </main>
+      </div>
       <SiteFooter />
     </>
   );

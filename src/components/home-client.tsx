@@ -68,8 +68,8 @@ export function PackageTabs({ groups }: { groups: Record<string, PlanCard[]> }) 
               <div className="relative flex items-center justify-between gap-2">
                 <h3 className="text-lg font-bold">{p.name}</h3>
                 {(p.badge || hi) && (
-                  <span className={"rounded-full px-2.5 py-1 text-xs font-semibold " + (hi ? "bg-[#0a0a0a] text-white" : "bg-accent/15 text-accent")}>
-                    {p.badge ?? "En çok tercih edilen"}
+                  <span className={"shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold " + (hi ? "bg-[#0a0a0a] text-white" : "bg-accent/15 text-accent")}>
+                    {p.badge ?? "Popüler"}
                   </span>
                 )}
               </div>

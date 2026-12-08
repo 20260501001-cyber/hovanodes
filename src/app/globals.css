@@ -151,3 +151,28 @@ main a.underline:hover { color: var(--accent); }
 }
 
 @media (prefers-reduced-motion: reduce) { .marquee { animation: none; } }
+
+/* Yasal metinler */
+.legal-prose { font-size: 15.5px; line-height: 1.8; color: var(--muted); }
+.legal-prose h1 { color: var(--foreground); font-size: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; }
+.legal-prose .legal-meta { margin-top: .75rem; font-size: 14px; color: var(--faint); }
+.legal-prose .legal-lead { margin-top: 1.5rem; font-size: 17px; line-height: 1.7; color: color-mix(in srgb, var(--foreground) 82%, transparent); }
+.legal-prose h2 { margin-top: 3rem; margin-bottom: .75rem; color: var(--foreground); font-size: 20px; font-weight: 700; letter-spacing: -0.01em; scroll-margin-top: 110px; }
+.legal-prose h3 { margin-top: 1.5rem; margin-bottom: .4rem; color: var(--foreground); font-size: 16px; font-weight: 600; }
+.legal-prose p + p { margin-top: .9rem; }
+.legal-prose ul, .legal-prose ol { margin-top: .6rem; display: grid; gap: .5rem; padding-left: 1.25rem; }
+.legal-prose ul { list-style: disc; }
+.legal-prose ol { list-style: decimal; }
+.legal-prose li::marker { color: var(--faint); }
+.legal-prose strong { color: var(--foreground); font-weight: 600; }
+.legal-prose a { color: var(--link); }
+.legal-prose a:hover { text-decoration: underline; }
+.legal-prose table { margin-top: 1rem; width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.legal-prose th { text-align: left; color: var(--foreground); font-weight: 600; padding: .7rem .9rem; border-bottom: 1px solid var(--border-2); }
+.legal-prose td { padding: .7rem .9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.legal-prose .legal-toc { margin-top: 2rem; border: 1px solid var(--border); background: var(--surface); border-radius: 18px; padding: 1.1rem 1.3rem; }
+.dot-map-corner {
+  background-image: radial-gradient(circle, rgb(0 0 0 / .5) 1px, transparent 1.4px);
+  background-size: 7px 7px;
+  mask-image: radial-gradient(ellipse 55% 45% at 100% 0%, black 10%, transparent 70%);
+}

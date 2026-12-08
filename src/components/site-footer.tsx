@@ -1,13 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
+import { companyLine, getCompany } from "@/lib/company";
 
 const COLS: [string, [string, string][]][] = [
   ["Hizmetler", [["/#paketler", "Minecraft sunucu"], ["/#paketler", "Discord bot hosting"], ["/#paketler", "Web hosting"], ["/afk", "AFK bot"]]],
   ["Topluluk", [["/sunucular", "Sunucu listesi"], ["/pazar", "Pazar yeri"], ["/#sss", "Sık sorulanlar"], ["/panel/destek", "Destek"]]],
-  ["Yasal", [["/gizlilik", "Gizlilik ve KVKK"], ["/kullanim-sartlari", "Kullanım şartları"], ["/iade-politikasi", "İade politikası"]]],
+  ["Şirket", [["/kurumsal", "Kurumsal bilgiler"], ["/kullanim-sartlari", "Kullanım şartları"], ["/gizlilik", "Gizlilik politikası"], ["/cerez-politikasi", "Çerez politikası"], ["/iade-politikasi", "İade ve iptal"]]],
 ];
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const company = await getCompany();
   return (
     <footer className="px-3 pb-3 sm:px-4 sm:pb-4">
       <div className="shell-panel mx-auto max-w-7xl px-6 py-12 sm:px-10">
@@ -37,7 +39,9 @@ export function SiteFooter() {
           ))}
         </div>
         <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6 text-sm text-faint">
-          <p>© {new Date().getFullYear()} Hova Nodes</p>
+          <p>
+            © {new Date().getFullYear()} {companyLine(company)}
+          </p>
           <p>Ödemeler Polar üzerinden USD olarak alınır. TL fiyatlar bilgi amaçlıdır.</p>
         </div>
       </div>

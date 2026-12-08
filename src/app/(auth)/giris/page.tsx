@@ -1,34 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ActionForm } from "@/components/action-form";
-import { FingerprintInput } from "@/components/antibot";
-import { Field, Input } from "@/components/ui";
-import { login } from "../actions";
+import { redirect } from "next/navigation";
+import { AuthAlt, AuthHeading, AuthNotice } from "@/components/auth-ui";
+import { getCurrentUser } from "@/lib/auth";
+import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Giriş yap", robots: { index: false } };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const { next } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; cikis?: string }> }) {
+  const { next, cikis } = await searchParams;
+  const user = await getCurrentUser();
+  if (user) redirect(next && /^\/[a-z0-9/_-]*$/i.test(next) ? next : user.roleId ? "/admin" : "/panel");
   return (
     <>
-      <h1 className="mb-6 text-xl font-bold">Giriş yap</h1>
-      <ActionForm action={login} submit="Giriş yap" buttonClass="btn-mc w-full">
-        <Field label="E-posta">
-          <Input name="email" type="email" required autoComplete="email" />
-        </Field>
-        <Field label="Şifre">
-          <Input name="password" type="password" required autoComplete="current-password" />
-        </Field>
-        <Field label="2FA kodu" hint="Sadece iki adımlı doğrulama açıksa">
-          <Input name="code" inputMode="numeric" autoComplete="one-time-code" placeholder="123456" />
-        </Field>
-        <FingerprintInput />
-        {next && <input type="hidden" name="next" value={next} />}
-      </ActionForm>
-      <div className="mt-6 flex justify-between text-sm text-muted">
-        <Link href="/sifremi-unuttum" className="hover:text-foreground">Şifremi unuttum</Link>
-        <Link href="/kayit" className="hover:text-foreground">Hesap oluştur</Link>
-      </div>
+      {cikis && <AuthNotice>Oturumun kapatıldı. Tekrar görüşmek üzere.</AuthNotice>}
+      <AuthHeading title="Hesabına giriş yap">Sunucuların, faturaların ve destek taleplerin seni bekliyor.</AuthHeading>
+      <LoginForm next={next} />
+      <AuthAlt>
+        Hova Nodes&apos;ta yeni misin?{" "}
+        <Link href="/kayit" className="font-semibold text-foreground hover:underline">Ücretsiz hesap aç</Link>
+      </AuthAlt>
     </>
   );
 }

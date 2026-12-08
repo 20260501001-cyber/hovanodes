@@ -45,6 +45,17 @@ export async function createCheckout(p: {
   return { id: data.id, url: data.url };
 }
 
+/** Aboneliği dönem sonunda iptal eder (cancel=true) ya da iptali geri alır (cancel=false). */
+export async function setCancelAtPeriodEnd(subscriptionId: string, cancel: boolean) {
+  const c = await cfg();
+  const res = await fetch(`${c.base}/v1/subscriptions/${encodeURIComponent(subscriptionId)}`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${c.token}`, "Content-Type": "application/json", "Polar-Version": API_VERSION },
+    body: JSON.stringify({ cancel_at_period_end: cancel }),
+  });
+  if (!res.ok) throw new Error(`Polar abonelik hatası ${res.status}: ${(await res.text()).slice(0, 300)}`);
+}
+
 /**
  * Standard Webhooks imza doğrulaması (Polar SDK ile aynı mantık):
  * imzalanan içerik = `${webhook-id}.${webhook-timestamp}.${body}`, HMAC-SHA256.
@@ -97,5 +108,6 @@ export type PolarSubscription = {
   id: string;
   status: string;
   current_period_end?: string | null;
+  cancel_at_period_end?: boolean;
   metadata?: Record<string, string | number | boolean>;
 };

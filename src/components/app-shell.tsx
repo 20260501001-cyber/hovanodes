@@ -121,7 +121,7 @@ export function AppShell({
               <CurrencySwitch />
             </div>
             {area === "panel" ? (
-              <Link href="/#paketler" title="Yeni sipariş" className="grid h-11 w-11 place-items-center rounded-xl text-muted hover:bg-surface hover:text-foreground">
+              <Link href="/panel/market" title="Yeni sipariş" className="grid h-11 w-11 place-items-center rounded-xl text-muted hover:bg-surface hover:text-foreground">
                 <Icon name="cart" className="h-5 w-5" />
               </Link>
             ) : (

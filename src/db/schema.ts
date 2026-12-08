@@ -159,6 +159,7 @@ export const services = pgTable("services", {
   externalId: text("external_id"), // Pterodactyl server id / Plesk subscription id
   externalIdentifier: text("external_identifier"), // Pterodactyl kısa uuid
   polarSubscriptionId: text("polar_subscription_id"),
+  cancelRequestedAt: timestamp("cancel_requested_at", { withTimezone: true }), // dönem sonunda iptal
   domain: text("domain"), // web hosting
   credentials: text("credentials"), // şifreli JSON (Plesk giriş bilgisi)
   reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),

@@ -50,7 +50,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       title: "Genel",
       items: [
         { href: "/panel", label: "Kontrol paneli", icon: "dashboard" },
-        { href: "/#paketler", label: "Market", icon: "basket" },
+        { href: "/panel/market", label: "Market", icon: "basket" },
         { href: "/panel/ucretsiz", label: "Ücretsiz sunucu", icon: "gift" },
         { href: "/panel/deneme", label: "Premium deneme", icon: "bolt" },
       ],

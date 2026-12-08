@@ -1,4 +1,4 @@
-export type FormState = { error?: string; ok?: string } | null;
+export type FormState = { error?: string; ok?: string; need2fa?: boolean } | null;
 
 export const str = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
 export const num = (fd: FormData, key: string) => {

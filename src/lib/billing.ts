@@ -90,7 +90,12 @@ export async function handleOrderPaid(order: PolarOrder) {
 export async function handleSubscription(sub: PolarSubscription) {
   const serviceId = sub.metadata?.serviceId ? String(sub.metadata.serviceId) : null;
   if (serviceId) {
-    await db.update(services).set({ polarSubscriptionId: sub.id }).where(eq(services.id, serviceId));
+    const cancelled = sub.cancel_at_period_end === true || sub.status === "canceled";
+    const [cur] = await db.select({ c: services.cancelRequestedAt }).from(services).where(eq(services.id, serviceId));
+    await db
+      .update(services)
+      .set({ polarSubscriptionId: sub.id, cancelRequestedAt: cancelled ? (cur?.c ?? new Date()) : null })
+      .where(eq(services.id, serviceId));
   }
 }
 

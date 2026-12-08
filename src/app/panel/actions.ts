@@ -108,14 +108,18 @@ export async function placeOrder(_: FormState, fd: FormData): Promise<FormState>
       externalCustomerId: user.id,
       metadata: { invoiceId: invoice.id, serviceId: service.id },
       successUrl: `${process.env.APP_URL}/panel/faturalar?odeme=tamam`,
-      returnUrl: `${process.env.APP_URL}/siparis/${slug}`,
+      returnUrl: `${process.env.APP_URL}/panel/market/${slug}`,
       discountId: coupon?.polarDiscountId,
     });
     await db.update(invoices).set({ polarCheckoutId: checkout.id }).where(eq(invoices.id, invoice.id));
     url = checkout.url;
   } catch (e) {
     console.error(e);
-    return { error: "Ödeme sayfası açılamadı. Lütfen daha sonra deneyin." };
+    // Yarım kalan siparişi geri al: fatura, hizmet ve stok
+    await db.delete(invoices).where(eq(invoices.id, invoice.id));
+    await db.delete(services).where(eq(services.id, service.id));
+    if (product.stock !== null) await db.update(products).set({ stock: sql`${products.stock} + 1` }).where(eq(products.id, product.id));
+    return { error: "Ödeme sayfası şu an açılamadı. Birkaç dakika sonra tekrar dene, sorun sürerse destek talebi aç." };
   }
   redirect(url);
 }
@@ -213,6 +217,7 @@ export async function changePassword(_: FormState, fd: FormData): Promise<FormSt
     return { error: "Mevcut şifre hatalı." };
   const next = str(fd, "next");
   if (next.length < 8) return { error: "Yeni şifre en az 8 karakter olmalı." };
+  if (fd.has("next2") && str(fd, "next2") !== next) return { error: "Yeni şifreler birbiriyle aynı değil." };
   await db.update(users).set({ passwordHash: await hashPassword(next) }).where(eq(users.id, user.id));
   return { ok: "Şifreniz güncellendi." };
 }

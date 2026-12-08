@@ -112,7 +112,7 @@ export default async function PanelHome() {
         <section className="card-mc p-5 sm:p-6">
           <header className="mb-5 flex items-center justify-between gap-4">
             <h2 className="text-2xl font-bold">Hizmetler</h2>
-            <Link href="/#paketler" className="flex items-center gap-1.5 text-[15px] font-medium text-link hover:underline">
+            <Link href="/panel/market" className="flex items-center gap-1.5 text-[15px] font-medium text-link hover:underline">
               Hizmet satın al <Icon name="arrow" className="h-4 w-4" />
             </Link>
           </header>
@@ -120,7 +120,7 @@ export default async function PanelHome() {
           {visible.length === 0 && (
             <div className="mt-2 flex flex-wrap justify-center gap-2">
               <Link href="/panel/ucretsiz" className="btn-mc">Ücretsiz Minecraft sunucusu al</Link>
-              <Link href="/#paketler" className="btn-mc-ghost">Paketleri incele</Link>
+              <Link href="/panel/market" className="btn-mc-ghost">Paketleri incele</Link>
             </div>
           )}
         </section>
