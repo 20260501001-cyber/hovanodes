@@ -153,6 +153,11 @@ export async function provision(serviceId: string) {
         })
         .where(eq(services.id, serviceId));
       await syncDns(serviceId);
+      // Minecraft: kurulum bitince eula.txt yazılsın (EULA siparişte kabul edildiyse)
+      if (product.category === "minecraft" && service.eulaAcceptedAt) {
+        const { enqueue } = await import("./queue");
+        await enqueue("eula", { serviceId }, { delay: 60_000, attempts: 8 }).catch(() => {});
+      }
     } else {
       const cfg = pleskConfig(provider);
       if (!service.domain) throw new Error("Web hosting için alan adı yok");
@@ -241,4 +246,16 @@ export async function terminate(serviceId: string, reason: string, actorId: stri
     .set({ status: "terminated", suspendReason: reason, subdomain: null, dnsRecords: [], listed: false })
     .where(eq(services.id, serviceId));
   await audit(actorId, "service.terminate", serviceId, { reason });
+}
+
+/** Kurulumdan sonra eula.txt'yi yazar ve sunucuyu başlatır. Kurulum sürüyorsa hata fırlatır, iş tekrar denenir. */
+export async function applyEula(serviceId: string) {
+  const { service, provider } = await loadService(serviceId);
+  if (!service.eulaAcceptedAt || service.status !== "active" || !service.externalIdentifier || provider?.type !== "pterodactyl") return;
+  const cfg = pteroConfig(provider);
+  const { eulaAccepted, ensureEula } = await import("./eula");
+  if (await eulaAccepted(cfg, service.externalIdentifier)) return;
+  await ensureEula(cfg, service.externalIdentifier, true);
+  const r = await ptero.getResources(cfg, service.externalIdentifier).catch(() => null);
+  if (r && r.current_state === "offline") await ptero.power(cfg, service.externalIdentifier, "start");
 }

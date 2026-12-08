@@ -13,6 +13,7 @@ import { syncDns } from "@/lib/provisioning";
 import { pteroContext } from "@/lib/server-panel";
 import { setCancelAtPeriodEnd } from "@/lib/polar";
 import { audit } from "@/lib/notify";
+import { ensureEula } from "@/lib/eula";
 import { getSoftware, softwareFor, supportsVersion, versionEnv } from "@/lib/software";
 import { validVersion } from "@/lib/mc-versions";
 
@@ -24,6 +25,8 @@ const safePath = (p: string) => {
 export async function powerAction(serviceId: string, signal: "start" | "stop" | "restart" | "kill") {
   const c = await pteroContext(serviceId);
   if (!c) return { error: "Sunucuya erişilemiyor." };
+  // EULA kabul edildiyse başlatmadan önce eula.txt'yi garantiye al
+  if ((signal === "start" || signal === "restart") && c.service.eulaAcceptedAt) await ensureEula(c.cfg, c.identifier, true).catch(() => {});
   try {
     await ptero.power(c.cfg, c.identifier, signal);
     return { ok: "Komut gönderildi." };

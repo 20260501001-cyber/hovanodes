@@ -10,6 +10,7 @@ import { subdomainDomain } from "@/lib/cloudflare";
 import { getBool, getNumber } from "@/lib/settings";
 import { startTrial } from "../actions";
 import { SoftwarePicker } from "@/components/software-picker";
+import { EulaCheckbox } from "@/components/eula-checkbox";
 import { javaVersions } from "@/lib/mc-versions";
 import { softwareFor } from "@/lib/software";
 
@@ -66,6 +67,7 @@ export default async function TrialPage() {
                   <SubdomainInput domain={domain} />
                 </Field>
               )}
+              <EulaCheckbox />
             </ActionForm>
           </Card>
           <Card title="Nasıl çalışır" icon="help">

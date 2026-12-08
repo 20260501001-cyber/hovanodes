@@ -4,7 +4,7 @@ import { nodes, products, providers, services, users } from "@/db/schema";
 import { mcPing } from "./mcping";
 import { mailLayout, sendMail } from "./notify";
 import * as ptero from "./providers/pterodactyl";
-import { pteroConfig, provision, suspend, terminate, unsuspend } from "./provisioning";
+import { applyEula, pteroConfig, provision, suspend, terminate, unsuspend } from "./provisioning";
 import { billingAction, freeServerAction, sleepAction } from "./rules";
 import { getBool, getNumber } from "./settings";
 import type { JobData, JobName } from "./queue";
@@ -12,6 +12,9 @@ import { abuseScan, abuseSweep } from "./abuse";
 
 export async function runJob(name: JobName, data: JobData) {
   switch (name) {
+    case "eula":
+      if (data.serviceId) await applyEula(data.serviceId);
+      return;
     case "provision":
       return provision(data.serviceId!);
     case "suspend":

@@ -7,6 +7,7 @@ import { specsOf } from "@/lib/catalog";
 import { CYCLES, formatTry, formatUsd, type Cycle } from "@/lib/currency";
 import type { Software } from "@/lib/software";
 import { Icon } from "./icons";
+import { EulaCheckbox } from "./eula-checkbox";
 import { SoftwarePicker } from "./software-picker";
 
 type Product = typeof products.$inferSelect;
@@ -82,6 +83,7 @@ export function OrderForm({
                 <Input name="domain" placeholder="siteniz.com" required />
               </Field>
             )}
+            {product.category === "minecraft" && <EulaCheckbox />}
             <Field label="Kupon kodu" hint="Varsa yaz, indirim ödeme sayfasında uygulanır.">
               <Input name="coupon" placeholder="ORNEK10" className="uppercase" />
             </Field>

@@ -364,3 +364,143 @@ export async function changeEgg(
   });
   await app(cfg, `/servers/${serverId}/reinstall`, { method: "POST" });
 }
+
+/* ---------- Client API: diğer panel özellikleri (1.x ve 2.x aynı yollar) ---------- */
+
+// Dosyalar
+export const createFolder = (cfg: PteroConfig, id: string, root: string, name: string) =>
+  client(cfg, `/servers/${id}/files/create-folder`, { method: "POST", body: JSON.stringify({ root, name }) });
+export const renameFile = (cfg: PteroConfig, id: string, root: string, from: string, to: string) =>
+  client(cfg, `/servers/${id}/files/rename`, { method: "PUT", body: JSON.stringify({ root, files: [{ from, to }] }) });
+export const compressFiles = (cfg: PteroConfig, id: string, root: string, files: string[]) =>
+  client(cfg, `/servers/${id}/files/compress`, { method: "POST", body: JSON.stringify({ root, files }) });
+export const decompressFile = (cfg: PteroConfig, id: string, root: string, file: string) =>
+  client(cfg, `/servers/${id}/files/decompress`, { method: "POST", body: JSON.stringify({ root, file }) });
+export async function fileDownloadUrl(cfg: PteroConfig, id: string, file: string) {
+  const r = await client<{ attributes: { url: string } }>(cfg, `/servers/${id}/files/download?file=${encodeURIComponent(file)}`);
+  return r.attributes.url;
+}
+
+// Veritabanları
+export type Database = {
+  id: string;
+  name: string;
+  username: string;
+  connections_from: string;
+  host: { address: string; port: number };
+  relationships?: { password?: { attributes: { password: string } } };
+};
+export async function listDatabases(cfg: PteroConfig, id: string) {
+  const r = await client<List<Database>>(cfg, `/servers/${id}/databases?include=password`);
+  return r.data.map((d) => ({ ...d.attributes, password: d.attributes.relationships?.password?.attributes.password ?? "" }));
+}
+export const createDatabase = (cfg: PteroConfig, id: string, database: string, remote: string) =>
+  client(cfg, `/servers/${id}/databases`, { method: "POST", body: JSON.stringify({ database, remote }) });
+export const rotateDatabasePassword = (cfg: PteroConfig, id: string, db: string) =>
+  client(cfg, `/servers/${id}/databases/${encodeURIComponent(db)}/rotate-password`, { method: "POST" });
+export const deleteDatabase = (cfg: PteroConfig, id: string, db: string) =>
+  client(cfg, `/servers/${id}/databases/${encodeURIComponent(db)}`, { method: "DELETE" });
+
+// Zamanlanmış görevler
+export type ScheduleTask = { id: number; sequence_id: number; action: string; payload: string; time_offset: number; continue_on_failure?: boolean };
+export type Schedule = {
+  id: number;
+  name: string;
+  cron: { minute: string; hour: string; day_of_month: string; month: string; day_of_week: string };
+  is_active: boolean;
+  is_processing: boolean;
+  only_when_online?: boolean;
+  last_run_at: string | null;
+  next_run_at: string | null;
+  relationships?: { tasks?: { data: Obj<ScheduleTask>[] } };
+};
+export async function listSchedules(cfg: PteroConfig, id: string) {
+  const r = await client<List<Schedule>>(cfg, `/servers/${id}/schedules?include=tasks`);
+  return r.data.map((d) => ({ ...d.attributes, tasks: (d.attributes.relationships?.tasks?.data ?? []).map((t) => t.attributes) }));
+}
+export type ScheduleInput = { name: string; minute: string; hour: string; day_of_month: string; month: string; day_of_week: string; is_active: boolean; only_when_online: boolean };
+export const createSchedule = (cfg: PteroConfig, id: string, s: ScheduleInput) =>
+  client<Obj<Schedule>>(cfg, `/servers/${id}/schedules`, { method: "POST", body: JSON.stringify(s) });
+export const updateSchedule = (cfg: PteroConfig, id: string, sid: number, s: ScheduleInput) =>
+  client(cfg, `/servers/${id}/schedules/${sid}`, { method: "POST", body: JSON.stringify(s) });
+export const deleteSchedule = (cfg: PteroConfig, id: string, sid: number) => client(cfg, `/servers/${id}/schedules/${sid}`, { method: "DELETE" });
+export const runSchedule = (cfg: PteroConfig, id: string, sid: number) => client(cfg, `/servers/${id}/schedules/${sid}/execute`, { method: "POST" });
+export const createTask = (cfg: PteroConfig, id: string, sid: number, t: { action: string; payload: string; time_offset: number; continue_on_failure: boolean }) =>
+  client(cfg, `/servers/${id}/schedules/${sid}/tasks`, { method: "POST", body: JSON.stringify(t) });
+export const deleteTask = (cfg: PteroConfig, id: string, sid: number, tid: number) =>
+  client(cfg, `/servers/${id}/schedules/${sid}/tasks/${tid}`, { method: "DELETE" });
+
+// Alt kullanıcılar
+export type Subuser = { uuid: string; username: string; email: string; image?: string; "2fa_enabled"?: boolean; created_at: string; permissions: string[] };
+export async function listSubusers(cfg: PteroConfig, id: string) {
+  const r = await client<List<Subuser>>(cfg, `/servers/${id}/users`);
+  return r.data.map((d) => d.attributes);
+}
+export const createSubuser = (cfg: PteroConfig, id: string, email: string, permissions: string[]) =>
+  client(cfg, `/servers/${id}/users`, { method: "POST", body: JSON.stringify({ email, permissions }) });
+export const updateSubuser = (cfg: PteroConfig, id: string, uuid: string, permissions: string[]) =>
+  client(cfg, `/servers/${id}/users/${encodeURIComponent(uuid)}`, { method: "POST", body: JSON.stringify({ permissions }) });
+export const deleteSubuser = (cfg: PteroConfig, id: string, uuid: string) =>
+  client(cfg, `/servers/${id}/users/${encodeURIComponent(uuid)}`, { method: "DELETE" });
+
+// Yedekler (ek)
+export const deleteBackup = (cfg: PteroConfig, id: string, uuid: string) => client(cfg, `/servers/${id}/backups/${encodeURIComponent(uuid)}`, { method: "DELETE" });
+export const restoreBackup = (cfg: PteroConfig, id: string, uuid: string, truncate: boolean) =>
+  client(cfg, `/servers/${id}/backups/${encodeURIComponent(uuid)}/restore`, { method: "POST", body: JSON.stringify({ truncate }) });
+export const toggleBackupLock = (cfg: PteroConfig, id: string, uuid: string) =>
+  client(cfg, `/servers/${id}/backups/${encodeURIComponent(uuid)}/lock`, { method: "POST" });
+
+// Ağ (portlar)
+export type ServerAllocation = { id: number; ip: string; ip_alias: string | null; port: number; notes: string | null; is_default: boolean };
+export async function listAllocations(cfg: PteroConfig, id: string) {
+  const r = await client<List<ServerAllocation>>(cfg, `/servers/${id}/network/allocations`);
+  return r.data.map((d) => d.attributes);
+}
+export const addAllocation = (cfg: PteroConfig, id: string) => client(cfg, `/servers/${id}/network/allocations`, { method: "POST" });
+export const setAllocationNote = (cfg: PteroConfig, id: string, aid: number, notes: string) =>
+  client(cfg, `/servers/${id}/network/allocations/${aid}`, { method: "POST", body: JSON.stringify({ notes }) });
+export const setPrimaryAllocation = (cfg: PteroConfig, id: string, aid: number) =>
+  client(cfg, `/servers/${id}/network/allocations/${aid}/primary`, { method: "POST" });
+export const deleteAllocation = (cfg: PteroConfig, id: string, aid: number) =>
+  client(cfg, `/servers/${id}/network/allocations/${aid}`, { method: "DELETE" });
+
+// Ayarlar
+export const renameServer = (cfg: PteroConfig, id: string, name: string, description: string) =>
+  client(cfg, `/servers/${id}/settings/rename`, { method: "POST", body: JSON.stringify({ name, description }) });
+export const reinstallFromClient = (cfg: PteroConfig, id: string) => client(cfg, `/servers/${id}/settings/reinstall`, { method: "POST" });
+export const setDockerImage = (cfg: PteroConfig, id: string, docker_image: string) =>
+  client(cfg, `/servers/${id}/settings/docker-image`, { method: "PUT", body: JSON.stringify({ docker_image }) });
+/** Startup bilgisi: değişkenler + egg'in izin verdiği docker image'ları. */
+export async function getStartupMeta(cfg: PteroConfig, id: string) {
+  const r = await client<List<StartupVar> & { meta?: { startup_command?: string; raw_startup_command?: string; docker_images?: Record<string, string> } }>(
+    cfg,
+    `/servers/${id}/startup`,
+  );
+  return { variables: r.data.map((d) => d.attributes), command: r.meta?.startup_command ?? "", images: r.meta?.docker_images ?? {} };
+}
+
+// Aktivite
+export type Activity = { id: string; event: string; is_api: boolean; ip: string | null; description: string | null; properties: Record<string, unknown>; timestamp: string };
+export async function listActivity(cfg: PteroConfig, id: string) {
+  const r = await client<List<Activity>>(cfg, `/servers/${id}/activity?per_page=50&sort=-timestamp`);
+  return r.data.map((d) => d.attributes);
+}
+
+// Sunucu detayları (genel)
+export async function getServerFull(cfg: PteroConfig, id: string) {
+  const r = await client<
+    Obj<{
+      name: string;
+      description: string;
+      docker_image: string;
+      is_installing: boolean;
+      is_transferring?: boolean;
+      status: string | null;
+      limits: { memory: number; disk: number; cpu: number; swap: number };
+      feature_limits: { databases: number; allocations: number; backups: number };
+      sftp_details: { ip: string; port: number };
+      relationships?: { allocations?: { data: Obj<ServerAllocation>[] } };
+    }>
+  >(cfg, `/servers/${id}`);
+  return r.attributes;
+}

@@ -12,6 +12,7 @@ import { requireUser } from "@/lib/auth";
 import { getNumber } from "@/lib/settings";
 import { claimFreeServer } from "../actions";
 import { SoftwarePicker } from "@/components/software-picker";
+import { EulaCheckbox } from "@/components/eula-checkbox";
 import { javaVersions } from "@/lib/mc-versions";
 import { defaultSoftwareId, softwareFor } from "@/lib/software";
 
@@ -89,6 +90,7 @@ export default async function FreePage() {
                     <SubdomainInput domain={domain} />
                   </Field>
                 )}
+              <EulaCheckbox />
               </ActionForm>
             ) : (
               <div className="space-y-4">

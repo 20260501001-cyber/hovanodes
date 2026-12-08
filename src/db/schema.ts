@@ -180,6 +180,7 @@ export const services = pgTable("services", {
   nodeId: uuid("node_id").references(() => nodes.id),
   status: serviceStatus("status").notNull().default("pending"),
   softwareId: uuid("software_id").references(() => serverSoftware.id, { onDelete: "set null" }),
+  eulaAcceptedAt: timestamp("eula_accepted_at", { withTimezone: true }), // Minecraft EULA kabulü (sipariş ya da panel)
   gameVersion: text("game_version"), // müşterinin seçtiği Minecraft sürümü (null = en son)
   billingCycle: text("billing_cycle"), // null = ücretsiz
   externalId: text("external_id"), // Pterodactyl server id / Plesk subscription id

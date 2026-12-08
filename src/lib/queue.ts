@@ -3,7 +3,7 @@ import IORedis from "ioredis";
 
 export const QUEUE = "hova-jobs";
 
-export type JobName = "provision" | "suspend" | "unsuspend" | "terminate" | "billing-sweep" | "inactivity-sweep" | "status-sweep" | "abuse-sweep" | "abuse-scan";
+export type JobName = "provision" | "suspend" | "unsuspend" | "terminate" | "billing-sweep" | "inactivity-sweep" | "status-sweep" | "abuse-sweep" | "abuse-scan" | "eula";
 export type JobData = { serviceId?: string; reason?: string; actorId?: string | null };
 
 const g = globalThis as unknown as { hovaQueue?: Queue; hovaRedis?: IORedis };
@@ -18,6 +18,11 @@ export function queue() {
   return g.hovaQueue;
 }
 
-export async function enqueue(name: JobName, data: JobData = {}) {
-  await queue().add(name, data, { attempts: 3, backoff: { type: "exponential", delay: 30_000 }, removeOnComplete: 500 });
+export async function enqueue(name: JobName, data: JobData = {}, opts: { delay?: number; attempts?: number } = {}) {
+  await queue().add(name, data, {
+    attempts: opts.attempts ?? 3,
+    delay: opts.delay,
+    backoff: { type: "exponential", delay: 30_000 },
+    removeOnComplete: 500,
+  });
 }

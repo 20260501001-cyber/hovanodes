@@ -2,13 +2,17 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { backupAction, backupDownload, getUploadUrl, powerAction } from "@/app/panel/hizmet/[id]/actions";
+import { acceptEula, fileDownload } from "@/app/panel/hizmet/[id]/panel-actions";
+import { ActionForm } from "./action-form";
 import { btnDanger, btnGhost, btnPrimary, inputCls } from "./ui";
+import { EULA_URL } from "@/lib/eula-url";
 
 type Stats = { state: string; memory: number; cpu: number; disk: number };
 
 /** Canlı konsol: Wings websocket'ine doğrudan bağlanır. */
-export function ServerConsole({ serviceId }: { serviceId: string }) {
+export function ServerConsole({ serviceId, minecraft = false }: { serviceId: string; minecraft?: boolean }) {
   const [lines, setLines] = useState<string[]>([]);
+  const [eula, setEula] = useState(false);
   const [stats, setStats] = useState<Stats | null>(null);
   const [status, setStatus] = useState("Bağlanıyor...");
   const [cmd, setCmd] = useState("");
@@ -39,6 +43,7 @@ export function ServerConsole({ serviceId }: { serviceId: string }) {
         } else if (msg.event === "console output" && msg.args) {
           // ANSI renk kodlarını temizle
           const line = msg.args[0].replace(/\u001b\[[0-9;]*m/g, "");
+          if (/agree to the EULA|eula\.txt/i.test(line)) setEula(true);
           setLines((l) => [...l.slice(-500), line]);
         } else if (msg.event === "stats" && msg.args) {
           const d = JSON.parse(msg.args[0]) as { state: string; memory_bytes: number; cpu_absolute: number; disk_bytes: number };
@@ -70,6 +75,18 @@ export function ServerConsole({ serviceId }: { serviceId: string }) {
   const mb = (b: number) => (b / 1024 / 1024).toFixed(0) + " MB";
   return (
     <div className="space-y-3">
+      {minecraft && eula && (
+        <ActionForm action={acceptEula} submit="Kabul et ve başlat" className="flex flex-wrap items-center gap-3 rounded-2xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm" resetOnSuccess={false}>
+          <input type="hidden" name="serviceId" value={serviceId} />
+          <input type="hidden" name="start" value="on" />
+          <label className="flex min-w-0 flex-1 items-center gap-2.5">
+            <input type="checkbox" name="agree" required className="h-4 w-4 accent-[#4fd1a1]" />
+            <span>
+              Sunucu açılmak için <a href={EULA_URL} target="_blank" rel="noreferrer" className="text-link hover:underline">Minecraft EULA</a> onayını bekliyor. Okudum, kabul ediyorum.
+            </span>
+          </label>
+        </ActionForm>
+      )}
       <div className="flex flex-wrap gap-4 text-sm text-muted">
         <span>Konsol: {status}</span>
         {stats && (
@@ -81,7 +98,7 @@ export function ServerConsole({ serviceId }: { serviceId: string }) {
           </>
         )}
       </div>
-      <pre ref={box} className="h-80 overflow-y-auto rounded-lg border border-border bg-black p-4 font-mono text-xs leading-5">
+      <pre ref={box} className="h-[28rem] overflow-y-auto whitespace-pre-wrap break-all rounded-2xl border border-border bg-[#0b0b0d] p-4 font-mono text-xs leading-5 text-[#d8d8dc]">
         {lines.join("\n") || "Konsol çıktısı burada görünecek."}
       </pre>
       <form
@@ -147,41 +164,41 @@ export function UploadButton({ serviceId, dir }: { serviceId: string; dir: strin
   );
 }
 
-export function BackupButtons({ serviceId, backups }: { serviceId: string; backups: { uuid: string; name: string; done: boolean }[] }) {
+/** Dosya ya da yedek için tek kullanımlık indirme linki alır ve indirir. */
+export function DownloadButton({ serviceId, file, backup, label = "İndir" }: { serviceId: string; file?: string; backup?: string; label?: string }) {
+  const [pending, start] = useTransition();
+  const [err, setErr] = useState("");
+  return (
+    <button
+      type="button"
+      disabled={pending}
+      className="btn-xs"
+      onClick={() =>
+        start(async () => {
+          const url = backup ? await backupDownload(serviceId, backup) : await fileDownload(serviceId, file ?? "");
+          if (url) window.location.href = url;
+          else setErr("Link alınamadı");
+        })
+      }
+    >
+      {pending ? "Hazırlanıyor..." : err || label}
+    </button>
+  );
+}
+
+export function NewBackupButton({ serviceId }: { serviceId: string }) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState("");
   return (
-    <div className="space-y-3">
-      <button
-        disabled={pending}
-        className={btnGhost}
-        onClick={() => start(async () => setMsg((await backupAction(serviceId)).ok ?? "Yedek alınamadı"))}
-      >
-        Yeni yedek al
+    <span className="flex items-center gap-2">
+      {msg && <span className="text-sm text-muted">{msg}</span>}
+      <button disabled={pending} className={btnGhost} onClick={() => start(async () => {
+        const r = await backupAction(serviceId);
+        setMsg(r.ok ?? r.error ?? "");
+        if (r.ok) setTimeout(() => window.location.reload(), 1500);
+      })}>
+        {pending ? "Alınıyor..." : "Yeni yedek al"}
       </button>
-      {msg && <span className="ml-2 text-sm text-muted">{msg}</span>}
-      <ul className="space-y-1 text-sm">
-        {backups.map((b) => (
-          <li key={b.uuid} className="flex items-center justify-between">
-            <span>{b.name}</span>
-            {b.done ? (
-              <button
-                className="text-muted underline"
-                onClick={() =>
-                  start(async () => {
-                    const url = await backupDownload(serviceId, b.uuid);
-                    if (url) window.location.href = url;
-                  })
-                }
-              >
-                İndir
-              </button>
-            ) : (
-              <span className="text-muted">Hazırlanıyor</span>
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
+    </span>
   );
 }
