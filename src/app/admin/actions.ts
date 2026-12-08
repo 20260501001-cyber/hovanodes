@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import {
@@ -292,6 +292,33 @@ export async function toggleBan(userId: string) {
   await db.update(users).set({ bannedAt: u.bannedAt ? null : new Date() }).where(eq(users.id, userId));
   await audit(me.id, u.bannedAt ? "user.unban" : "user.ban", userId);
   revalidatePath("/admin/kullanicilar");
+}
+
+/** Kullanıcının ücretsiz sunucu ve deneme hakkını sıfırlar (test ya da destek için). Eski kayıtlar silinmez, sadece sayılmaz. */
+export async function resetFreeClaims(_: FormState, fd: FormData): Promise<FormState> {
+  const me = await requirePermission("users.manage");
+  const userId = str(fd, "userId");
+  const [u] = await db.select({ id: users.id, email: users.email }).from(users).where(eq(users.id, userId));
+  if (!u) return { error: "Kullanıcı bulunamadı." };
+  await db.update(users).set({ freeResetAt: new Date() }).where(eq(users.id, userId));
+  await audit(me.id, "user.freeReset", u.email);
+  const active = await db
+    .select({ id: services.id })
+    .from(services)
+    .innerJoin(products, eq(services.productId, products.id))
+    .where(
+      and(
+        eq(services.userId, userId),
+        inArray(services.status, ["pending", "provisioning", "active", "suspended"]),
+        sql`(${products.isFree} or ${services.billingCycle} = 'trial')`,
+      ),
+    );
+  revalidatePath("/admin/kullanicilar");
+  return {
+    ok: active.length
+      ? `Hak sıfırlandı. Hâlâ ${active.length} açık ücretsiz/deneme sunucusu var; yenisini alabilmesi için Hizmetler'den onu sil.`
+      : "Ücretsiz sunucu ve deneme hakkı sıfırlandı.",
+  };
 }
 
 export async function approveFlagged(userId: string) {

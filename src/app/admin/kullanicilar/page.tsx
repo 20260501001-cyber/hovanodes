@@ -4,7 +4,7 @@ import { Input, PageTitle, Select, Table, Td, fmtDate } from "@/components/ui";
 import { db } from "@/db";
 import { roles, users } from "@/db/schema";
 import { can, requirePermission } from "@/lib/auth";
-import { approveFlagged, rejectFlagged, setUserRole, toggleBan } from "../actions";
+import { approveFlagged, rejectFlagged, resetFreeClaims, setUserRole, toggleBan } from "../actions";
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string; flagged?: string }> }) {
   const me = await requirePermission("users.manage");
@@ -57,9 +57,20 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   <form action={rejectFlagged.bind(null, u.id)}><button className="btn-xs btn-xs-bad">Reddet</button></form>
                 </div>
               )}
-              <form action={toggleBan.bind(null, u.id)}>
-                <button className="btn-xs btn-xs-bad">{u.bannedAt ? "Yasağı kaldır" : "Yasakla"}</button>
-              </form>
+              <div className="flex flex-wrap items-start justify-end gap-2">
+                <ActionForm
+                  action={resetFreeClaims}
+                  submit="Ücretsiz/deneme hakkını sıfırla"
+                  buttonClass="btn-xs"
+                  className="flex flex-col items-end gap-1"
+                  confirm={`${u.email} için ücretsiz sunucu ve deneme hakkı sıfırlansın mı?`}
+                >
+                  <input type="hidden" name="userId" value={u.id} />
+                </ActionForm>
+                <form action={toggleBan.bind(null, u.id)}>
+                  <button className="btn-xs btn-xs-bad">{u.bannedAt ? "Yasağı kaldır" : "Yasakla"}</button>
+                </form>
+              </div>
             </Td>
           </tr>
         ))}

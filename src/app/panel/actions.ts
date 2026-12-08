@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
@@ -168,10 +168,12 @@ export async function claimFreeServer(_: FormState, fd: FormData): Promise<FormS
 
   // Bu hesap veya aynı kanonik e-postaya sahip başka bir hesap daha önce aldı mı?
   const sameEmailUsers = db.select({ id: users.id }).from(users).where(eq(users.emailCanonical, user.emailCanonical));
+  // Admin hakkı sıfırladıysa bu tarihten önceki kullanımlar sayılmaz.
+  const since = user.freeResetAt ?? new Date(0);
   const [claimed] = await db
     .select({ id: services.id })
     .from(services)
-    .where(and(eq(services.productId, product.id), inArray(services.userId, sameEmailUsers)));
+    .where(and(eq(services.productId, product.id), inArray(services.userId, sameEmailUsers), gt(services.createdAt, since)));
 
   // Aynı IP / cihazdan ücretsiz sunucu almış diğer hesaplar
   const myDevices = await db
@@ -179,7 +181,10 @@ export async function claimFreeServer(_: FormState, fd: FormData): Promise<FormS
     .from(signupFingerprints)
     .where(eq(signupFingerprints.userId, user.id));
   const deviceHashes = myDevices.map((d) => d.device).filter((d): d is string => !!d);
-  const freeOwners = db.select({ id: services.userId }).from(services).where(eq(services.productId, product.id));
+  const freeOwners = db
+    .select({ id: services.userId })
+    .from(services)
+    .where(and(eq(services.productId, product.id), user.freeResetAt ? sql`not (${services.userId} = ${user.id} and ${services.createdAt} <= ${since.toISOString()})` : undefined));
   const [{ ipCount }] = await db
     .select({ ipCount: sql<number>`count(distinct ${signupFingerprints.userId})` })
     .from(signupFingerprints)
@@ -312,7 +317,7 @@ export async function startTrial(_: FormState, fd: FormData): Promise<FormState>
   const [last] = await db
     .select({ createdAt: services.createdAt })
     .from(services)
-    .where(and(eq(services.userId, user.id), eq(services.billingCycle, "trial")))
+    .where(and(eq(services.userId, user.id), eq(services.billingCycle, "trial"), gt(services.createdAt, user.freeResetAt ?? new Date(0))))
     .orderBy(sql`${services.createdAt} desc`)
     .limit(1);
   const cooldown = await getNumber("trial.cooldownDays");

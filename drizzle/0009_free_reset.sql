@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "free_reset_at" timestamp with time zone;

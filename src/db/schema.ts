@@ -44,6 +44,7 @@ export const users = pgTable(
     pterodactylUserId: integer("pterodactyl_user_id"),
     pleskCustomerId: integer("plesk_customer_id"),
     polarCustomerId: text("polar_customer_id"),
+    freeResetAt: timestamp("free_reset_at", { withTimezone: true }), // admin ücretsiz/deneme hakkını sıfırladıysa: önceki kullanımlar sayılmaz
     flaggedForReview: boolean("flagged_for_review").notNull().default(false),
     bannedAt: timestamp("banned_at", { withTimezone: true }),
     createdAt: createdAt(),

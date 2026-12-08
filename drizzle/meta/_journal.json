@@ -64,6 +64,13 @@
       "when": 1796766348766,
       "tag": "0008_game_version",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796767287937,
+      "tag": "0009_free_reset",
+      "breakpoints": true
     }
   ]
 }
