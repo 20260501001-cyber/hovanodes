@@ -76,15 +76,26 @@ h1, h2 {
   background: var(--surface-2); color: var(--foreground); border: 1px solid var(--border-2);
   box-shadow: inset 0 2px 0 rgb(255 255 255 / .06), inset 0 -3px 0 rgb(0 0 0 / .35);
 }
-.btn-mc-ghost:hover { border-color: var(--accent-3); }
+.btn-mc-ghost:hover { border-color: var(--accent-3); color: var(--accent); }
+.btn-mc-ghost:disabled { opacity: .5; }
 
 /* Kart: hafif bevel */
 .card-mc {
-  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  position: relative;
+  background: linear-gradient(180deg, rgb(23 27 25 / .92), rgb(17 20 19 / .92));
   border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .04);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .045), 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px -12px rgb(0 0 0 / .6);
 }
+/* İç içe kartlarda (kart içinde tablo) ikinci kenarlığı yumuşat */
+.card-mc .card-mc { background: rgb(255 255 255 / .012); box-shadow: none; }
+
+/* Panel ve admin form/tablo içi küçük linkler */
+main a.underline { text-decoration-color: rgb(52 211 153 / .45); text-underline-offset: 3px; }
+main a.underline:hover { color: var(--accent); }
+
+/* İnce kaydırma çubuğu */
+* { scrollbar-width: thin; scrollbar-color: #2a332e transparent; }
 
 /* Çim şeridi ayırıcı */
 .grass {

@@ -11,7 +11,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <Image src="/logo.png" alt="Hova Nodes" width={40} height={40} className="rounded-lg" />
           Hova Nodes
         </Link>
-        <div className="rounded-2xl border border-border bg-surface p-8">{children}</div>
+        <div className="card-mc p-8">{children}</div>
       </div>
     </main>
   );

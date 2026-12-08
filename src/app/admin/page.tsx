@@ -1,47 +1,126 @@
-import { and, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import Link from "next/link";
-import { Card, PageTitle } from "@/components/ui";
+import { Icon } from "@/components/icons";
+import { Badge, Card, Empty, fmtDate, PageTitle, StatTile } from "@/components/ui";
 import { db } from "@/db";
-import { invoices, services, tickets, users } from "@/db/schema";
+import { invoices, marketItems, products, services, tickets, users, withdrawals } from "@/db/schema";
 import { formatUsd } from "@/lib/currency";
 
 export default async function AdminHome() {
-  const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
+  const now = new Date();
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const weekAgo = new Date(now.getTime() - 7 * 86400_000);
   const count = async (q: Promise<{ n: number }[]>) => Number((await q)[0]?.n ?? 0);
-  const [userCount, active, suspended, failed, openTickets, flagged] = await Promise.all([
+  const [userCount, newUsers, active, suspended, failed, openTickets, flagged, pendingItems, pendingWd] = await Promise.all([
     count(db.select({ n: sql<number>`count(*)` }).from(users)),
+    count(db.select({ n: sql<number>`count(*)` }).from(users).where(gte(users.createdAt, weekAgo))),
     count(db.select({ n: sql<number>`count(*)` }).from(services).where(eq(services.status, "active"))),
     count(db.select({ n: sql<number>`count(*)` }).from(services).where(eq(services.status, "suspended"))),
     count(db.select({ n: sql<number>`count(*)` }).from(services).where(eq(services.status, "failed"))),
     count(db.select({ n: sql<number>`count(*)` }).from(tickets).where(inArray(tickets.status, ["open", "customer_reply"]))),
     count(db.select({ n: sql<number>`count(*)` }).from(users).where(eq(users.flaggedForReview, true))),
+    count(db.select({ n: sql<number>`count(*)` }).from(marketItems).where(eq(marketItems.status, "pending"))),
+    count(db.select({ n: sql<number>`count(*)` }).from(withdrawals).where(eq(withdrawals.status, "pending"))),
   ]);
   const [{ total }] = await db
     .select({ total: sql<string>`coalesce(sum(${invoices.amountUsd}), 0)` })
     .from(invoices)
     .where(and(eq(invoices.status, "paid"), gte(invoices.paidAt, monthStart)));
+  const [recent, recentTickets] = await Promise.all([
+    db
+      .select({ s: services, p: products.name, email: users.email })
+      .from(services)
+      .innerJoin(products, eq(services.productId, products.id))
+      .innerJoin(users, eq(services.userId, users.id))
+      .orderBy(desc(services.createdAt))
+      .limit(6),
+    db
+      .select({ t: tickets, email: users.email })
+      .from(tickets)
+      .innerJoin(users, eq(tickets.userId, users.id))
+      .where(inArray(tickets.status, ["open", "customer_reply"]))
+      .orderBy(desc(tickets.updatedAt))
+      .limit(6),
+  ]);
 
-  const tiles: [string, string | number, string][] = [
-    ["Bu ay gelir", formatUsd(total), "/admin/faturalar"],
-    ["Kullanıcı", userCount, "/admin/kullanicilar"],
-    ["Aktif hizmet", active, "/admin/hizmetler"],
-    ["Askıda", suspended, "/admin/hizmetler?status=suspended"],
-    ["Kurulum hatası", failed, "/admin/hizmetler?status=failed"],
-    ["Bekleyen destek", openTickets, "/admin/destek"],
-    ["Onay bekleyen hesap", flagged, "/admin/kullanicilar?flagged=1"],
+  const todo: [number, string, string][] = [
+    [failed, "kurulumu başarısız hizmet", "/admin/hizmetler?status=failed"],
+    [openTickets, "yanıt bekleyen destek talebi", "/admin/destek"],
+    [flagged, "onay bekleyen hesap", "/admin/kullanicilar?flagged=1"],
+    [pendingItems, "onay bekleyen pazar ürünü", "/admin/pazar"],
+    [pendingWd, "para çekme talebi", "/admin/pazar"],
   ];
+  const open = todo.filter(([n]) => n > 0);
+
   return (
     <>
-      <PageTitle>Genel bakış</PageTitle>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {tiles.map(([label, value, href]) => (
-          <Link key={label} href={href}>
-            <Card>
-              <p className="text-sm text-muted">{label}</p>
-              <p className="mt-1 text-3xl font-bold">{value}</p>
-            </Card>
-          </Link>
-        ))}
+      <PageTitle description={`Bugün ${now.toLocaleDateString("tr-TR", { dateStyle: "full", timeZone: "Europe/Istanbul" })}`}>Genel bakış</PageTitle>
+
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <StatTile label="Bu ay gelir" value={formatUsd(total)} icon="chart" href="/admin/faturalar" />
+        <StatTile label="Kullanıcı" value={userCount} icon="users" tone="diamond" hint={`Son 7 günde +${newUsers}`} href="/admin/kullanicilar" />
+        <StatTile label="Aktif hizmet" value={active} icon="server" hint={`${suspended} askıda`} href="/admin/hizmetler" />
+        <StatTile label="Bekleyen destek" value={openTickets} icon="help" tone="gold" href="/admin/destek" />
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        <Card title="Yapılacaklar" icon="alert" className="lg:col-span-1">
+          {open.length === 0 ? (
+            <p className="text-sm text-muted">Bekleyen iş yok. Her şey yolunda.</p>
+          ) : (
+            <ul className="space-y-2">
+              {open.map(([n, label, href]) => (
+                <li key={label}>
+                  <Link href={href} className="flex items-center gap-3 rounded-lg bg-white/[0.02] px-3 py-2.5 text-sm ring-1 ring-border transition hover:ring-accent-3">
+                    <span className="grid h-7 min-w-7 place-items-center rounded-md bg-gold/15 px-1.5 text-xs font-bold text-gold">{n}</span>
+                    <span className="flex-1">{label}</span>
+                    <Icon name="arrow" className="h-4 w-4 text-muted" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <Card title="Son siparişler" icon="server" className="lg:col-span-2" actions={<Link href="/admin/hizmetler" className="text-xs text-accent">Tümü</Link>}>
+          {recent.length === 0 ? (
+            <Empty>Henüz sipariş yok.</Empty>
+          ) : (
+            <ul className="divide-y divide-border">
+              {recent.map(({ s, p, email }) => (
+                <li key={s.id} className="flex items-center gap-3 py-2.5 text-sm">
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/panel/hizmet/${s.id}`} className="font-medium hover:text-accent">{p}</Link>
+                    <p className="truncate text-xs text-muted">{email}</p>
+                  </div>
+                  <span className="hidden text-xs text-muted sm:block">{fmtDate(s.createdAt)}</span>
+                  <Badge status={s.status} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+
+      <div className="mt-6">
+        <Card title="Yanıt bekleyen talepler" icon="help" actions={<Link href="/admin/destek" className="text-xs text-accent">Tümü</Link>}>
+          {recentTickets.length === 0 ? (
+            <p className="text-sm text-muted">Bekleyen talep yok.</p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {recentTickets.map(({ t, email }) => (
+                <li key={t.id} className="flex items-center gap-3 py-2.5 text-sm">
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/admin/destek/${t.id}`} className="font-medium hover:text-accent">{t.subject}</Link>
+                    <p className="truncate text-xs text-muted">{email}</p>
+                  </div>
+                  <span className="hidden text-xs text-muted sm:block">{fmtDate(t.updatedAt)}</span>
+                  <Badge status={t.status} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
       </div>
     </>
   );

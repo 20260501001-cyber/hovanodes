@@ -1,7 +1,8 @@
-import Image from "next/image";
-import Link from "next/link";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { logout } from "@/app/(auth)/actions";
-import { NavLink } from "@/components/ui";
+import { AppShell, type NavGroup } from "@/components/app-shell";
+import { db } from "@/db";
+import { invoices, tickets } from "@/db/schema";
 import { can, requireUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -9,30 +10,40 @@ export const metadata = { title: "Müşteri paneli", robots: { index: false } };
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
+  const [[unpaid], [answered]] = await Promise.all([
+    db.select({ n: sql<number>`count(*)` }).from(invoices).where(and(eq(invoices.userId, user.id), eq(invoices.status, "unpaid"))),
+    db.select({ n: sql<number>`count(*)` }).from(tickets).where(and(eq(tickets.userId, user.id), inArray(tickets.status, ["answered"]))),
+  ]);
+  const groups: NavGroup[] = [
+    {
+      items: [
+        { href: "/panel", label: "Genel bakış", icon: "home" },
+        { href: "/panel/ucretsiz", label: "Ücretsiz sunucu", icon: "gift" },
+        { href: "/panel/deneme", label: "Premium deneme", icon: "bolt" },
+      ],
+    },
+    {
+      title: "Hesap",
+      items: [
+        { href: "/panel/faturalar", label: "Faturalar", icon: "receipt", badge: Number(unpaid.n) || undefined },
+        { href: "/panel/bakiye", label: "Bakiye", icon: "wallet" },
+        { href: "/panel/destek", label: "Destek", icon: "help", badge: Number(answered.n) || undefined },
+        { href: "/panel/hesap", label: "Güvenlik ve profil", icon: "user" },
+      ],
+    },
+    {
+      title: "Topluluk",
+      items: [
+        { href: "/panel/pazar", label: "Pazar yeri", icon: "store" },
+        { href: "/afk/panel", label: "AFK bot paneli", icon: "bot" },
+        { href: "/sunucular", label: "Sunucu listesi", icon: "list" },
+      ],
+    },
+    ...(can(user, "admin.access") ? [{ title: "Yönetim", items: [{ href: "/admin", label: "Admin paneli", icon: "shield" as const }] }] : []),
+  ];
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 md:flex-row">
-      <aside className="md:w-56 md:shrink-0">
-        <Link href="/" className="mb-6 flex items-center gap-2 px-3 font-semibold">
-          <Image src="/logo.png" alt="" width={28} height={28} className="rounded-md" />
-          Hova Nodes
-        </Link>
-        <nav className="space-y-1">
-          <NavLink href="/panel">Hizmetlerim</NavLink>
-          <NavLink href="/panel/ucretsiz">Ücretsiz sunucu</NavLink>
-          <NavLink href="/panel/deneme">Premium deneme</NavLink>
-          <NavLink href="/panel/bakiye">Bakiye</NavLink>
-          <NavLink href="/panel/pazar">Pazar yeri satışlarım</NavLink>
-          <NavLink href="/#paketler">Yeni sipariş</NavLink>
-          <NavLink href="/panel/faturalar">Faturalar</NavLink>
-          <NavLink href="/panel/destek">Destek</NavLink>
-          <NavLink href="/panel/hesap">Hesabım</NavLink>
-          {can(user, "admin.access") && <NavLink href="/admin">Admin paneli</NavLink>}
-        </nav>
-        <form action={logout} className="mt-6 px-3">
-          <button className="text-sm text-muted hover:text-foreground">Çıkış yap</button>
-        </form>
-      </aside>
-      <main className="min-w-0 flex-1">{children}</main>
-    </div>
+    <AppShell area="panel" groups={groups} user={{ name: user.name ?? "", email: user.email }} logout={logout}>
+      {children}
+    </AppShell>
   );
 }
