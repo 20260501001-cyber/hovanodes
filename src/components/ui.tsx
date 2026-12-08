@@ -3,22 +3,21 @@ import type { ComponentProps, ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
 
 /* ---------- Tasarım dili ----------
-   Zemin #08090a, yüzey #111413 → #171b19, kenar #232a26.
-   Vurgu zümrüt (#34d399 / #10b981), uyarı altın, hata kızıltaş.
-   Başlıklar piksel yazı (Pixelify Sans), gövde Rubik.
-   Kartlar 12px köşe, ince kenar + üstte ışık çizgisi. */
+   Zemin #050505, panel #0c0c0d, yüzey #121214 / #18181b, kenar #1f1f23.
+   Tek yazı ailesi (Plus Jakarta Sans). Vurgu zümrüt, bağlantı mavi, uyarı altın, hata kırmızı.
+   Kartlar 20px köşe, düz yüzey, ince kenar. Gradyan ve parıltı yok. */
 
 export const inputCls =
-  "w-full rounded-lg border border-border-2 bg-[#0b0d0c] px-3 py-2.5 text-sm placeholder:text-muted/60 outline-none transition focus:border-accent-2 focus:ring-2 focus:ring-accent/15";
+  "w-full rounded-xl border border-border bg-background/60 px-3.5 py-2.5 text-[15px] placeholder:text-faint outline-none transition focus:border-border-2 focus:bg-background";
 export const btnPrimary = "btn-mc";
 export const btnGhost = "btn-mc-ghost";
 export const btnDanger =
-  "inline-flex items-center justify-center gap-2 rounded-lg border border-redstone/40 bg-redstone/10 px-4 py-2 text-sm font-medium text-red-300 transition hover:bg-redstone/20";
+  "inline-flex items-center justify-center gap-2 rounded-xl border border-redstone/30 bg-redstone/10 px-4 py-2.5 text-sm font-semibold text-redstone transition hover:bg-redstone/15";
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block space-y-1.5">
-      <span className="text-[13px] font-medium text-foreground/90">{label}</span>
+      <span className="text-sm font-medium text-foreground/90">{label}</span>
       {children}
       {hint && <span className="block text-xs leading-relaxed text-muted">{hint}</span>}
     </label>
@@ -55,22 +54,18 @@ export function Card({
   return (
     <section className={"card-mc " + className}>
       {(title || actions) && (
-        <header className="flex items-center justify-between gap-4 border-b border-border px-5 py-4">
+        <header className="flex items-center justify-between gap-4 px-6 pt-5">
           <div className="flex min-w-0 items-center gap-3">
-            {icon && (
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent ring-1 ring-accent/20">
-                <Icon name={icon} />
-              </span>
-            )}
+            {icon && <Icon name={icon} className="h-5 w-5 shrink-0 text-muted" />}
             <div className="min-w-0">
-              {title && <h2 className="truncate font-sans text-[15px] font-semibold [text-shadow:none]">{title}</h2>}
-              {description && <p className="truncate text-xs text-muted">{description}</p>}
+              {title && <h2 className="truncate text-xl font-bold">{title}</h2>}
+              {description && <p className="mt-0.5 truncate text-sm text-muted">{description}</p>}
             </div>
           </div>
           {actions}
         </header>
       )}
-      <div className="p-5">{children}</div>
+      <div className="p-6 pt-5">{children}</div>
     </section>
   );
 }
@@ -79,22 +74,29 @@ export function PageTitle({ children, actions, description }: { children: ReactN
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-2xl leading-tight sm:text-[28px]">{children}</h1>
-        {description && <p className="mt-1.5 text-sm text-muted">{description}</p>}
+        <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-[40px]">{children}</h1>
+        {description && <p className="mt-2 text-base text-muted sm:text-lg">{description}</p>}
       </div>
       {actions && <div className="flex items-center gap-2">{actions}</div>}
     </div>
   );
 }
 
-const TONES = {
-  emerald: "bg-accent/10 text-accent ring-accent/25",
-  gold: "bg-gold/10 text-gold ring-gold/25",
-  diamond: "bg-diamond/10 text-diamond ring-diamond/25",
-  red: "bg-redstone/10 text-red-300 ring-redstone/25",
+const ALERT = {
+  emerald: "border-accent/25 bg-accent/[0.06]",
+  gold: "border-gold/25 bg-gold/[0.06]",
+  diamond: "border-link/25 bg-link/[0.06]",
+  red: "border-redstone/25 bg-redstone/[0.06]",
 } as const;
 
-/** Özet kutucuğu: ikon, etiket, değer ve isteğe bağlı alt yazı. */
+const TONES = {
+  emerald: "text-accent",
+  gold: "text-gold",
+  diamond: "text-diamond",
+  red: "text-redstone",
+} as const;
+
+/** Özet kartı: etiket, büyük değer, alt yazı. İsteğe bağlı vurgulu (açık zemin) hâl. */
 export function StatTile({
   label,
   value,
@@ -102,39 +104,46 @@ export function StatTile({
   hint,
   href,
   tone = "emerald",
+  highlight,
+  corner,
 }: {
   label: string;
   value: ReactNode;
-  icon: IconName;
+  icon?: IconName;
   hint?: ReactNode;
   href?: string;
   tone?: keyof typeof TONES;
+  highlight?: boolean;
+  corner?: ReactNode;
 }) {
   const body = (
-    <div className="card-mc group flex h-full items-start gap-4 p-5 transition hover:border-border-2">
-      <span className={"grid h-10 w-10 shrink-0 place-items-center rounded-xl ring-1 " + TONES[tone]}>
-        <Icon name={icon} className="h-5 w-5" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium uppercase tracking-wider text-muted">{label}</p>
-        <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
-        {hint && <p className="mt-0.5 truncate text-xs text-muted">{hint}</p>}
+    <div
+      className={
+        "relative h-full overflow-hidden rounded-[20px] border p-6 transition " +
+        (highlight ? "border-transparent bg-[#ececec] text-[#0a0a0a]" : "border-border bg-surface hover:border-border-2")
+      }
+    >
+      {highlight && <div className="dot-map pointer-events-none absolute inset-0" aria-hidden />}
+      <div className="relative flex items-start justify-between gap-3">
+        <p className={"text-[15px] font-medium " + (highlight ? "text-[#2a2a2a]" : "text-foreground/85")}>{label}</p>
+        {corner ? <span className={"text-sm " + (highlight ? "text-[#555]" : "text-muted")}>{corner}</span> : icon ? <Icon name={icon} className={"h-5 w-5 " + (highlight ? "text-[#555]" : TONES[tone])} /> : null}
       </div>
-      {href && <Icon name="arrow" className="h-4 w-4 text-muted opacity-0 transition group-hover:opacity-100" />}
+      <p className="relative mt-2 text-[34px] font-bold leading-tight tracking-tight tabular-nums">{value}</p>
+      {hint && <p className={"relative mt-2 text-[15px] " + (highlight ? "text-[#333]" : "text-muted")}>{hint}</p>}
     </div>
   );
-  return href ? <Link href={href} className="block">{body}</Link> : body;
+  return href ? <Link href={href} className="block h-full">{body}</Link> : body;
 }
 
 export function Table({ head, children }: { head: string[]; children: ReactNode }) {
   return (
     <div className="card-mc overflow-hidden !p-0">
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-border bg-white/[0.02] text-[11px] uppercase tracking-wider text-muted">
+        <table className="w-full text-left text-[14px]">
+          <thead className="border-b border-border text-[13px] text-muted">
             <tr>
               {head.map((h, i) => (
-                <th key={h + i} className="px-4 py-3 font-semibold">
+                <th key={h + i} className="px-5 py-3.5 font-medium">
                   {h}
                 </th>
               ))}
@@ -148,7 +157,7 @@ export function Table({ head, children }: { head: string[]; children: ReactNode 
 }
 
 export const Td = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <td className={"px-4 py-3 align-middle " + (className ?? "")}>{children}</td>
+  <td className={"px-5 py-3.5 align-middle " + (className ?? "")}>{children}</td>
 );
 
 const STATUS: Record<string, string> = {
@@ -172,15 +181,9 @@ export function Badge({ status }: { status: string }) {
   const good = ["active", "paid", "answered"].includes(status);
   const warn = ["suspended", "unpaid", "customer_reply", "open", "pending", "provisioning"].includes(status);
   const bad = ["failed", "terminated"].includes(status);
-  const cls = good
-    ? "bg-accent/10 text-accent ring-accent/25"
-    : bad
-      ? "bg-redstone/10 text-red-300 ring-redstone/25"
-      : warn
-        ? "bg-gold/10 text-gold ring-gold/25"
-        : "bg-white/5 text-muted ring-border-2";
+  const cls = good ? "text-accent" : bad ? "text-redstone" : warn ? "text-gold" : "text-muted";
   return (
-    <span className={"inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ring-1 " + cls}>
+    <span className={"inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/[0.04] px-2.5 py-1 text-[13px] font-medium " + cls}>
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
       {STATUS[status] ?? status}
     </span>
@@ -189,8 +192,8 @@ export function Badge({ status }: { status: string }) {
 
 export function Empty({ children, icon = "box" }: { children: ReactNode; icon?: IconName }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border-2 bg-white/[0.01] px-6 py-12 text-center text-sm text-muted">
-      <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/[0.04] text-muted ring-1 ring-border-2">
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border-2 px-6 py-14 text-center text-[15px] text-muted">
+      <span className="grid h-12 w-12 place-items-center rounded-2xl bg-surface-2 text-muted">
         <Icon name={icon} className="h-5 w-5" />
       </span>
       <div>{children}</div>
@@ -200,8 +203,8 @@ export function Empty({ children, icon = "box" }: { children: ReactNode; icon?: 
 
 export function Alert({ tone = "gold", children }: { tone?: keyof typeof TONES; children: ReactNode }) {
   return (
-    <div className={"flex gap-3 rounded-xl p-4 text-sm ring-1 " + TONES[tone]}>
-      <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
+    <div className={"flex gap-3 rounded-2xl border p-4 text-[15px] " + ALERT[tone]}>
+      <Icon name="alert" className={"mt-0.5 h-5 w-5 shrink-0 " + TONES[tone]} />
       <div className="min-w-0 flex-1 text-foreground/90">{children}</div>
     </div>
   );

@@ -1,123 +1,140 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import Link from "next/link";
 import { resendVerify } from "@/app/(auth)/actions";
 import { ActionForm } from "@/components/action-form";
 import { Money } from "@/components/currency";
-import { Icon, type IconName } from "@/components/icons";
-import { Alert, Badge, Empty, fmtDate, PageTitle, StatTile, btnGhost, btnPrimary } from "@/components/ui";
+import { InvoiceList, ServiceList, type InvoiceRow, type ServiceRow } from "@/components/dashboard-lists";
+import { Icon } from "@/components/icons";
+import { Alert, StatTile, btnGhost } from "@/components/ui";
 import { db } from "@/db";
-import { announcements, invoices, products, services, tickets } from "@/db/schema";
+import { invoices, products, services } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
+import type { Cycle } from "@/lib/currency";
 
-const CAT: Record<string, { label: string; icon: IconName }> = {
-  minecraft: { label: "Minecraft", icon: "server" },
-  discord_bot: { label: "Discord bot", icon: "bot" },
-  web_hosting: { label: "Web hosting", icon: "globe" },
-  afk: { label: "AFK bot", icon: "bot" },
-};
+function greeting() {
+  const h = Number(new Date().toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Europe/Istanbul" }));
+  if (h >= 5 && h < 12) return "Günaydın";
+  if (h >= 12 && h < 18) return "İyi günler";
+  if (h >= 18 && h < 23) return "İyi akşamlar";
+  return "İyi geceler";
+}
+
+const day = (d: Date) => d.toLocaleDateString("tr-TR", { day: "numeric", month: "long", timeZone: "Europe/Istanbul" });
 
 export default async function PanelHome() {
   const user = await requireUser();
-  const [rows, news, [unpaid], [openT]] = await Promise.all([
+  const [rows, inv, [unpaid]] = await Promise.all([
     db
       .select({ s: services, p: products })
       .from(services)
       .innerJoin(products, eq(services.productId, products.id))
       .where(eq(services.userId, user.id))
       .orderBy(desc(services.createdAt)),
-    db.select().from(announcements).where(eq(announcements.published, true)).orderBy(desc(announcements.createdAt)).limit(2),
+    db.select().from(invoices).where(eq(invoices.userId, user.id)).orderBy(desc(invoices.createdAt)).limit(20),
     db
       .select({ n: sql<number>`count(*)`, sum: sql<string>`coalesce(sum(${invoices.amountUsd}),0)` })
       .from(invoices)
       .where(and(eq(invoices.userId, user.id), eq(invoices.status, "unpaid"))),
-    db
-      .select({ n: sql<number>`count(*)` })
-      .from(tickets)
-      .where(and(eq(tickets.userId, user.id), inArray(tickets.status, ["open", "answered", "customer_reply"]))),
   ]);
+
   const visible = rows.filter((r) => r.s.status !== "terminated");
   const active = visible.filter((r) => r.s.status === "active").length;
-  const first = (user.name ?? "").split(" ")[0];
+  const attention = visible.filter((r) => ["failed", "suspended", "pending"].includes(r.s.status)).length;
+  const priceOf = (r: (typeof rows)[number]) => Number(r.p.pricesUsd[(r.s.billingCycle ?? "monthly") as Cycle] ?? 0);
+  const next = visible
+    .filter((r) => r.s.status === "active" && !r.p.isFree && r.s.nextDueAt && r.s.billingCycle !== "trial")
+    .sort((a, b) => a.s.nextDueAt!.getTime() - b.s.nextDueAt!.getTime())[0];
+  const first = (user.name ?? "").trim().split(/\s+/)[0];
+
+  const serviceRows: ServiceRow[] = visible.map((r) => ({
+    id: r.s.id,
+    name: r.p.name,
+    category: r.p.category,
+    status: r.s.status,
+    sleeping: r.s.sleeping,
+    address: r.s.subdomain ?? (r.s.serverIp ? `${r.s.serverIp}:${r.s.serverPort}` : r.s.domain),
+    priceUsd: priceOf(r),
+    cycle: r.s.billingCycle,
+    isFree: r.p.isFree,
+    reason: r.s.suspendReason,
+    createdAt: r.s.createdAt.toISOString(),
+  }));
+  const invoiceRows: InvoiceRow[] = inv.map((i) => ({
+    id: i.id,
+    number: i.number,
+    amountUsd: Number(i.amountUsd),
+    status: i.status,
+    date: day(i.paidAt ?? i.createdAt),
+  }));
 
   return (
     <>
-      <PageTitle
-        description="Sunucularını, faturalarını ve destek taleplerini buradan yönet."
-        actions={
-          <>
-            <Link href="/panel/ucretsiz" className={btnGhost}><Icon name="gift" /> Ücretsiz sunucu</Link>
-            <Link href="/#paketler" className={btnPrimary}><Icon name="plus" /> Yeni sunucu</Link>
-          </>
-        }
-      >
-        {first ? `Hoş geldin, ${first}` : "Hoş geldin"}
-      </PageTitle>
+      <h1 className="flex flex-wrap items-center gap-3 text-[34px] font-bold leading-tight tracking-tight sm:text-[46px]">
+        {greeting()}
+        {first ? `, ${first}` : ""} <span aria-hidden>👋</span>
+      </h1>
+      <p className="mt-2 text-lg text-muted">Hizmetlerin ve faturaların tek bakışta.</p>
 
-      <div className="space-y-4">
-        {!user.emailVerifiedAt && (
+      {!user.emailVerifiedAt && (
+        <div className="mt-6">
           <Alert>
-            <p>E-posta adresin onaylanmadı. Ücretsiz sunucu ve pazar yeri satışı için onay gerekli.</p>
-            <ActionForm action={resendVerify} submit="Onay e-postasını tekrar gönder" className="mt-3" buttonClass={btnGhost + " !py-1.5 text-xs"} />
+            <p>E-posta adresin henüz onaylanmadı. Ücretsiz sunucu almak ve pazar yerinde satış yapmak için onay gerekiyor.</p>
+            <ActionForm action={resendVerify} submit="Onay e-postasını tekrar gönder" className="mt-3" buttonClass={btnGhost + " !py-2 text-sm"} />
           </Alert>
-        )}
-        {news.map((a) => (
-          <Alert key={a.id} tone="diamond">
-            <p className="font-medium">{a.title}</p>
-            <p className="mt-1 whitespace-pre-wrap text-muted">{a.body}</p>
-          </Alert>
-        ))}
-      </div>
-
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatTile label="Aktif hizmet" value={active} icon="server" hint={`${visible.length} toplam`} />
-        <StatTile label="Bakiye" value={<Money usd={Number(user.balanceUsd)} />} icon="wallet" tone="diamond" href="/panel/bakiye" />
-        <StatTile
-          label="Ödenmemiş fatura"
-          value={Number(unpaid.n)}
-          icon="receipt"
-          tone={Number(unpaid.n) ? "gold" : "emerald"}
-          hint={Number(unpaid.n) ? <Money usd={Number(unpaid.sum)} /> : "Her şey ödendi"}
-          href="/panel/faturalar"
-        />
-        <StatTile label="Açık destek" value={Number(openT.n)} icon="help" tone="gold" href="/panel/destek" />
-      </div>
-
-      <div className="mt-10 mb-4 flex items-center justify-between">
-        <h2 className="text-lg">Hizmetlerim</h2>
-      </div>
-      {visible.length === 0 ? (
-        <Empty icon="server">
-          Henüz hizmetin yok. <Link href="/panel/ucretsiz" className="text-accent underline">Ücretsiz Minecraft sunucunu al</Link> ya da{" "}
-          <Link href="/#paketler" className="text-accent underline">bir paket seç</Link>.
-        </Empty>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {visible.map(({ s, p }) => {
-            const cat = CAT[p.category] ?? CAT.minecraft;
-            const address = s.subdomain ?? (s.serverIp ? `${s.serverIp}:${s.serverPort}` : s.domain);
-            return (
-              <Link key={s.id} href={`/panel/hizmet/${s.id}`} className="card-mc group block p-5 transition hover:-translate-y-0.5 hover:border-accent-3">
-                <div className="flex items-start justify-between gap-3">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent/10 text-accent ring-1 ring-accent/20">
-                    <Icon name={cat.icon} className="h-5 w-5" />
-                  </span>
-                  <div className="flex items-center gap-2">
-                    {s.sleeping && <span className="rounded-full bg-diamond/10 px-2 py-0.5 text-xs text-diamond ring-1 ring-diamond/25">Uykuda</span>}
-                    <Badge status={s.status} />
-                  </div>
-                </div>
-                <p className="mt-4 font-semibold">{p.name}</p>
-                <p className="text-xs text-muted">{cat.label}{p.isFree ? " · Ücretsiz" : ""}</p>
-                {address && <p className="mt-3 truncate rounded-md bg-black/30 px-2.5 py-1.5 font-mono text-xs text-foreground/80">{address}</p>}
-                <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs text-muted">
-                  <span>{p.isFree ? "Süresiz" : s.billingCycle === "trial" ? `Deneme bitişi ${fmtDate(s.nextDueAt)}` : `Yenileme ${fmtDate(s.nextDueAt)}`}</span>
-                  <span className="flex items-center gap-1 text-accent opacity-0 transition group-hover:opacity-100">Yönet <Icon name="arrow" className="h-3.5 w-3.5" /></span>
-                </div>
-              </Link>
-            );
-          })}
         </div>
       )}
+
+      <div className="mt-8 grid gap-4 lg:grid-cols-3">
+        <StatTile
+          highlight
+          label="Aktif hizmetler"
+          value={active}
+          hint={attention ? `${attention} hizmet ilgi bekliyor` : visible.length ? "Hepsi yolunda" : "Henüz hizmet yok"}
+        />
+        <StatTile
+          label="Sonraki ödeme"
+          value={next ? <Money usd={priceOf(next)} /> : "Ödeme yok"}
+          hint={next ? `${next.p.name}, ${day(next.s.nextDueAt!)} tarihinde` : "Yaklaşan yenileme ya da açık fatura yok."}
+        />
+        <StatTile
+          label="Ödenmemiş tutar"
+          value={<Money usd={Number(unpaid.sum)} />}
+          corner={
+            <Link href="/panel/bakiye" className="hover:text-foreground">
+              <Money usd={Number(user.balanceUsd)} /> bakiye
+            </Link>
+          }
+          hint={Number(unpaid.n) ? `${unpaid.n} fatura ödeme bekliyor` : "Tüm faturaların ödendi"}
+        />
+      </div>
+
+      <div className="mt-6 grid gap-4 xl:grid-cols-2">
+        <section className="card-mc p-5 sm:p-6">
+          <header className="mb-5 flex items-center justify-between gap-4">
+            <h2 className="text-2xl font-bold">Hizmetler</h2>
+            <Link href="/#paketler" className="flex items-center gap-1.5 text-[15px] font-medium text-link hover:underline">
+              Hizmet satın al <Icon name="arrow" className="h-4 w-4" />
+            </Link>
+          </header>
+          <ServiceList rows={serviceRows} />
+          {visible.length === 0 && (
+            <div className="mt-2 flex flex-wrap justify-center gap-2">
+              <Link href="/panel/ucretsiz" className="btn-mc">Ücretsiz Minecraft sunucusu al</Link>
+              <Link href="/#paketler" className="btn-mc-ghost">Paketleri incele</Link>
+            </div>
+          )}
+        </section>
+
+        <section className="card-mc p-5 sm:p-6">
+          <header className="mb-5 flex items-center justify-between gap-4">
+            <h2 className="text-2xl font-bold">Son faturalar</h2>
+            <Link href="/panel/faturalar" className="flex items-center gap-1.5 text-[15px] font-medium text-link hover:underline">
+              Tüm faturalar <Icon name="arrow" className="h-4 w-4" />
+            </Link>
+          </header>
+          <InvoiceList rows={invoiceRows} />
+        </section>
+      </div>
     </>
   );
 }

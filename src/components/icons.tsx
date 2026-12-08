@@ -32,6 +32,14 @@ const P: Record<string, string> = {
   globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18",
   chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   alert: "M12 3 2 20h20zM12 10v4M12 17h.01",
+  search: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3",
+  bell: "M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0",
+  chevron: "M6 9l6 6 6-6",
+  download: "M12 3v12M7 10l5 5 5-5M5 21h14",
+  headset: "M4 15v-3a8 8 0 0 1 16 0v3M4 15a2 2 0 0 0 2 2h1v-6H6a2 2 0 0 0-2 2zM20 15a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2zM17 17v1a3 3 0 0 1-3 3h-2",
+  dashboard: "M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z",
+  basket: "M5 10h14l-1.5 10h-11zM9 10l3-6 3 6M3 10h18",
+  file: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6",
   external: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
 };
 
