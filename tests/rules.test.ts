@@ -63,3 +63,29 @@ describe("tarih", () => {
     expect(addMonths(new Date("2027-01-15T00:00:00Z"), 12).toISOString()).toBe("2028-01-15T00:00:00.000Z");
   });
 });
+
+import { shouldProvisionPending } from "@/lib/rules";
+
+describe("bekleyen kurulumlar", () => {
+  const now = new Date("2026-12-11T12:00:00Z");
+  const ago = (min: number) => new Date(now.getTime() - min * 60_000);
+  const base = { status: "pending", createdAt: ago(30), billingCycle: null, isFree: true, userFlagged: false, hasPaidInvoice: false };
+  const opts = { minAgeMs: 5 * 60_000 };
+  it("ücretsiz hizmeti kurar, onay bekleyeni kurmaz", () => {
+    expect(shouldProvisionPending(base, now, opts)).toBe(true);
+    expect(shouldProvisionPending({ ...base, userFlagged: true }, now, opts)).toBe(false);
+  });
+  it("ücretli hizmeti sadece ödenmişse kurar", () => {
+    const paid = { ...base, isFree: false, billingCycle: "monthly" };
+    expect(shouldProvisionPending(paid, now, opts)).toBe(false);
+    expect(shouldProvisionPending({ ...paid, hasPaidInvoice: true }, now, opts)).toBe(true);
+  });
+  it("deneme sunucusunu kurar", () => {
+    expect(shouldProvisionPending({ ...base, isFree: false, billingCycle: "trial" }, now, opts)).toBe(true);
+  });
+  it("çok yeni ya da sınırdan eski olanlara ve başka durumlara dokunmaz", () => {
+    expect(shouldProvisionPending({ ...base, createdAt: ago(1) }, now, opts)).toBe(false);
+    expect(shouldProvisionPending({ ...base, createdAt: ago(600) }, now, { ...opts, maxAgeMs: 120 * 60_000 })).toBe(false);
+    expect(shouldProvisionPending({ ...base, status: "failed" }, now, opts)).toBe(false);
+  });
+});

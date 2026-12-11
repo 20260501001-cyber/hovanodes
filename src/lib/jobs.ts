@@ -1,13 +1,13 @@
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, exists, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
-import { nodes, products, providers, services, users } from "@/db/schema";
+import { invoices, nodes, products, providers, services, users } from "@/db/schema";
 import { mcPing } from "./mcping";
 import { mailLayout, sendMail } from "./notify";
 import * as ptero from "./providers/pterodactyl";
 import { applyEula, pteroConfig, provision, suspend, terminate, unsuspend } from "./provisioning";
-import { billingAction, freeServerAction, sleepAction } from "./rules";
+import { billingAction, freeServerAction, shouldProvisionPending, sleepAction } from "./rules";
 import { getBool, getNumber } from "./settings";
-import type { JobData, JobName } from "./queue";
+import { enqueue, provisionQueued, type JobData, type JobName } from "./queue";
 import { abuseScan, abuseSweep } from "./abuse";
 
 export async function runJob(name: JobName, data: JobData) {
@@ -33,6 +33,8 @@ export async function runJob(name: JobName, data: JobData) {
       return abuseSweep();
     case "abuse-scan":
       return abuseScan(data.serviceId);
+    case "pending-sweep":
+      return pendingSweep();
   }
 }
 
@@ -73,6 +75,38 @@ export async function billingSweep(now = new Date()) {
       console.error(`[billing-sweep] ${s.id}`, e);
     }
   }
+}
+
+/**
+ * Kurulması gerektiği halde "Bekliyor"da kalan hizmetler: ücretsiz/deneme (onay beklemeyen)
+ * ve faturası ödenmiş ücretli siparişler. Kuyrukta zaten işi olanlar atlanır.
+ */
+export async function stuckPendingServices(now = new Date(), opts: { minAgeMs: number; maxAgeMs?: number } = { minAgeMs: 5 * 60_000 }) {
+  const rows = await db
+    .select({
+      id: services.id,
+      status: services.status,
+      createdAt: services.createdAt,
+      billingCycle: services.billingCycle,
+      isFree: products.isFree,
+      userFlagged: users.flaggedForReview,
+      hasPaidInvoice: exists(
+        db.select({ one: invoices.id }).from(invoices).where(and(eq(invoices.serviceId, services.id), eq(invoices.status, "paid"))),
+      ),
+    })
+    .from(services)
+    .innerJoin(products, eq(services.productId, products.id))
+    .innerJoin(users, eq(services.userId, users.id))
+    .where(eq(services.status, "pending"));
+  const queued = await provisionQueued();
+  return rows.filter((r) => !queued.has(r.id) && shouldProvisionPending({ ...r, hasPaidInvoice: !!r.hasPaidInvoice }, now, opts)).map((r) => r.id);
+}
+
+/** Her 5 dakikada: kaybolmuş kurulum işlerini yeniden kuyruğa alır (son 6 saatte oluşturulanlar). */
+export async function pendingSweep(now = new Date()) {
+  const ids = await stuckPendingServices(now, { minAgeMs: 5 * 60_000, maxAgeMs: 6 * 3600_000 });
+  for (const serviceId of ids) await enqueue("provision", { serviceId });
+  if (ids.length) console.log(`[pending-sweep] ${ids.length} hizmet yeniden kuyruğa alındı`);
 }
 
 export async function inactivitySweep(now = new Date()) {

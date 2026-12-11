@@ -98,3 +98,28 @@ const MINER_TEXT = /(stratum\+(tcp|ssl|tls)|xmrig|nicehash|minexmr|supportxmr|mo
 
 export const minerName = (name: string) => MINER_NAME.test(name);
 export const minerText = (text: string) => MINER_TEXT.exec(text)?.[0] ?? null;
+
+/* ---------- Bekleyen kurulumlar ---------- */
+
+export type PendingInput = {
+  status: string;
+  createdAt: Date;
+  billingCycle: string | null;
+  isFree: boolean;
+  userFlagged: boolean; // ücretsiz sunucu admin onayı bekliyor
+  hasPaidInvoice: boolean;
+};
+
+/**
+ * Bekliyor'da kalmış bir hizmet kuruluma gönderilmeli mi?
+ * Ücretsiz/deneme: kullanıcı onay beklemiyorsa. Ücretli: ödenmiş faturası varsa.
+ * minAgeMs: yeni siparişin kendi işine fırsat tanır. maxAgeMs: verilirse daha eskilere dokunmaz.
+ */
+export function shouldProvisionPending(s: PendingInput, now: Date, opts: { minAgeMs: number; maxAgeMs?: number }): boolean {
+  if (s.status !== "pending") return false;
+  const age = now.getTime() - s.createdAt.getTime();
+  if (age < opts.minAgeMs) return false;
+  if (opts.maxAgeMs !== undefined && age > opts.maxAgeMs) return false;
+  if (s.isFree || s.billingCycle === null || s.billingCycle === "trial") return !s.userFlagged;
+  return s.hasPaidInvoice;
+}
