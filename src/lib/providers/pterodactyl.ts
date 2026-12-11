@@ -224,6 +224,26 @@ export async function createServer(
   return { ...server.attributes, allocation };
 }
 
+/** Sunucunun şu anki node'u ve ana portu (admin node taşıdıysa değişir). */
+export async function getServerPlacement(cfg: PteroConfig, id: number) {
+  const r = await app<
+    Obj<{
+      identifier: string;
+      node: number;
+      allocation: number;
+      relationships?: { allocations?: { data: Obj<{ id: number; ip: string; ip_alias: string | null; port: number }>[] } };
+    }>
+  >(cfg, `/servers/${id}?include=allocations`);
+  const a = r.attributes;
+  const def = a.relationships?.allocations?.data.find((x) => x.attributes.id === a.allocation)?.attributes;
+  return {
+    identifier: a.identifier,
+    nodeId: a.node,
+    ip: def ? def.ip_alias || def.ip : null,
+    port: def?.port ?? null,
+  };
+}
+
 export const suspendServer = (cfg: PteroConfig, id: number) => app(cfg, `/servers/${id}/suspend`, { method: "POST" });
 export const unsuspendServer = (cfg: PteroConfig, id: number) => app(cfg, `/servers/${id}/unsuspend`, { method: "POST" });
 export const reinstallServer = (cfg: PteroConfig, id: number) => app(cfg, `/servers/${id}/reinstall`, { method: "POST" });

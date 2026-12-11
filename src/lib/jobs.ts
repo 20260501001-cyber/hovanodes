@@ -4,7 +4,7 @@ import { invoices, nodes, products, providers, services, users } from "@/db/sche
 import { mcPing } from "./mcping";
 import { mailLayout, sendMail } from "./notify";
 import * as ptero from "./providers/pterodactyl";
-import { applyEula, pteroConfig, provision, suspend, terminate, unsuspend } from "./provisioning";
+import { applyEula, pteroConfig, provision, suspend, syncPlacement, terminate, unsuspend } from "./provisioning";
 import { billingAction, freeServerAction, shouldProvisionPending, sleepAction } from "./rules";
 import { getBool, getNumber } from "./settings";
 import { enqueue, provisionQueued, type JobData, type JobName } from "./queue";
@@ -35,6 +35,8 @@ export async function runJob(name: JobName, data: JobData) {
       return abuseScan(data.serviceId);
     case "pending-sweep":
       return pendingSweep();
+    case "placement-sweep":
+      return placementSweep();
   }
 }
 
@@ -192,5 +194,22 @@ export async function statusSweep(now = new Date()) {
       }
     }
     await db.update(services).set(update).where(eq(services.id, s.id));
+  }
+}
+
+/** Pterodactyl'de node'u taşınan sunucuları yakalar: node, IP/port ve DNS kaydı güncellenir. */
+export async function placementSweep() {
+  const rows = await db
+    .select({ id: services.id })
+    .from(services)
+    .innerJoin(nodes, eq(services.nodeId, nodes.id))
+    .innerJoin(providers, eq(nodes.providerId, providers.id))
+    .where(and(inArray(services.status, ["active", "suspended"]), eq(providers.type, "pterodactyl"), isNotNull(services.externalId)));
+  for (const { id } of rows) {
+    try {
+      if (await syncPlacement(id)) console.log(`[placement] güncellendi: ${id}`);
+    } catch (e) {
+      console.error("[placement]", id, e);
+    }
   }
 }
