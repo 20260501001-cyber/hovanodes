@@ -10,6 +10,7 @@ async function main() {
   await queue().upsertJobScheduler("abuse-sweep", { pattern: "*/5 * * * *" }, { name: "abuse-sweep" });
   await queue().upsertJobScheduler("abuse-scan", { pattern: "15 * * * *" }, { name: "abuse-scan" });
   await queue().upsertJobScheduler("pending-sweep", { pattern: "*/5 * * * *" }, { name: "pending-sweep" });
+  await queue().upsertJobScheduler("placement-sweep", { pattern: "*/10 * * * *" }, { name: "placement-sweep" });
 
   const worker = new Worker<JobData>(
     QUEUE,

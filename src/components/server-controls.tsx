@@ -21,6 +21,7 @@ export function ServerConsole({ serviceId, minecraft = false }: { serviceId: str
 
   useEffect(() => {
     let closed = false;
+    let fails = 0; // art arda başarısız bağlantı sayısı
     async function auth(socket: WebSocket) {
       const r = await fetch(`/api/servers/${serviceId}/ws`);
       if (!r.ok) return setStatus("Konsola bağlanılamadı");
@@ -28,7 +29,8 @@ export function ServerConsole({ serviceId, minecraft = false }: { serviceId: str
       socket.send(JSON.stringify({ event: "auth", args: [token] }));
     }
     async function connect() {
-      const r = await fetch(`/api/servers/${serviceId}/ws`);
+      // İlk denemeler başarısızsa sunucunun yeri (node) değişmiş olabilir: sunucudan eşitlemesini iste.
+      const r = await fetch(`/api/servers/${serviceId}/ws${fails === 2 ? "?resync=1" : ""}`);
       if (!r.ok) return setStatus("Konsola bağlanılamadı");
       const { token, socket } = (await r.json()) as { token: string; socket: string };
       const s = new WebSocket(socket);
@@ -37,6 +39,7 @@ export function ServerConsole({ serviceId, minecraft = false }: { serviceId: str
       s.onmessage = (e) => {
         const msg = JSON.parse(e.data) as { event: string; args?: string[] };
         if (msg.event === "auth success") {
+          fails = 0;
           setStatus("Bağlı");
           s.send(JSON.stringify({ event: "send logs", args: [null] }));
           s.send(JSON.stringify({ event: "send stats", args: [null] }));
@@ -56,8 +59,13 @@ export function ServerConsole({ serviceId, minecraft = false }: { serviceId: str
       };
       s.onclose = () => {
         if (!closed) {
-          setStatus("Bağlantı koptu, yeniden bağlanıyor...");
-          setTimeout(connect, 3000);
+          fails++;
+          setStatus(
+            fails >= 4
+              ? "Konsol sunucuya ulaşamıyor. Sunucu yeni bir node'a taşındıysa birkaç dakika içinde düzelir; sürerse destek talebi aç."
+              : "Bağlantı koptu, yeniden bağlanıyor...",
+          );
+          setTimeout(connect, Math.min(3000 * fails, 30000));
         }
       };
     }

@@ -62,6 +62,36 @@ export async function syncDns(serviceId: string) {
   }
 }
 
+/**
+ * Pterodactyl'deki gerçek yerleşimi kayda yansıtır: node taşındıysa nodeId, kısa kimlik,
+ * IP/port ve (değiştiyse) subdomain DNS kayıtları güncellenir. Değişiklik olduysa true döner.
+ */
+export async function syncPlacement(serviceId: string): Promise<boolean> {
+  const { service, provider } = await loadService(serviceId);
+  if (!provider || provider.type !== "pterodactyl" || !service.externalId) return false;
+  const p = await ptero.getServerPlacement(pteroConfig(provider), Number(service.externalId));
+  const [node] = await db
+    .select()
+    .from(nodes)
+    .where(and(eq(nodes.providerId, provider.id), eq(nodes.externalId, p.nodeId)));
+
+  const patch: Partial<ServiceRow> = {};
+  if (node && node.id !== service.nodeId) patch.nodeId = node.id;
+  if (p.identifier && p.identifier !== service.externalIdentifier) patch.externalIdentifier = p.identifier;
+  const addrChanged = !!p.ip && !!p.port && (p.ip !== service.serverIp || p.port !== service.serverPort);
+  if (addrChanged) {
+    patch.serverIp = p.ip!;
+    patch.serverPort = p.port!;
+  }
+  if (!node) console.warn(`[placement] ${serviceId}: Pterodactyl node #${p.nodeId} sitede tanımlı değil (Admin > Node'lar)`);
+  if (!Object.keys(patch).length) return false;
+
+  await db.update(services).set(patch).where(eq(services.id, serviceId));
+  await audit(null, "service.placement-sync", serviceId, { ...patch, pteroNode: p.nodeId });
+  if (addrChanged) await syncDns(serviceId);
+  return true;
+}
+
 const specMemory = (p: ProductRow) => Number((p.specs as { memory?: number }).memory ?? 0);
 const specDisk = (p: ProductRow) => Number((p.specs as { disk?: number }).disk ?? 0);
 
