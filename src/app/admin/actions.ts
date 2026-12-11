@@ -26,6 +26,7 @@ import * as ptero from "@/lib/providers/pterodactyl";
 import * as plesk from "@/lib/providers/plesk";
 import { pleskConfig, pteroConfig } from "@/lib/provisioning";
 import { enqueue } from "@/lib/queue";
+import { stuckPendingServices } from "@/lib/jobs";
 import { SETTING_DEFS, setSetting, type SettingKey } from "@/lib/settings";
 
 function parseJson<T>(raw: string, fallback: T): T {
@@ -353,6 +354,16 @@ export async function serviceAction(serviceId: string, action: "provision" | "su
   const me = await requirePermission("services.manage");
   await enqueue(action, { serviceId, actorId: me.id, reason: "Yönetici işlemi" });
   revalidatePath("/admin/hizmetler");
+}
+
+/** Bekliyor'da kalmış (ödenmiş / onay beklemeyen ücretsiz) tüm hizmetleri kuruluma gönderir. */
+export async function provisionStuck(): Promise<FormState> {
+  const me = await requirePermission("services.manage");
+  const ids = await stuckPendingServices(new Date(), { minAgeMs: 60_000 });
+  for (const serviceId of ids) await enqueue("provision", { serviceId, actorId: me.id });
+  await audit(me.id, "service.provision_stuck", undefined, { count: ids.length });
+  revalidatePath("/admin/hizmetler");
+  return ids.length ? { ok: `${ids.length} hizmet kuruluma gönderildi.` } : { ok: "Kurulmayı bekleyen hizmet yok." };
 }
 
 export async function extendService(_: FormState, fd: FormData): Promise<FormState> {
