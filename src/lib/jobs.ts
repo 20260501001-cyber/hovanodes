@@ -104,9 +104,9 @@ export async function stuckPendingServices(now = new Date(), opts: { minAgeMs: n
   return rows.filter((r) => !queued.has(r.id) && shouldProvisionPending({ ...r, hasPaidInvoice: !!r.hasPaidInvoice }, now, opts)).map((r) => r.id);
 }
 
-/** Her 5 dakikada: kaybolmuş kurulum işlerini yeniden kuyruğa alır (son 6 saatte oluşturulanlar). */
+/** Her 5 dakikada: kaybolmuş kurulum işlerini yeniden kuyruğa alır (son 3 günde oluşturulanlar). */
 export async function pendingSweep(now = new Date()) {
-  const ids = await stuckPendingServices(now, { minAgeMs: 5 * 60_000, maxAgeMs: 6 * 3600_000 });
+  const ids = await stuckPendingServices(now, { minAgeMs: 5 * 60_000, maxAgeMs: 72 * 3600_000 });
   for (const serviceId of ids) await enqueue("provision", { serviceId });
   if (ids.length) console.log(`[pending-sweep] ${ids.length} hizmet yeniden kuyruğa alındı`);
 }

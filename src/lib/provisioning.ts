@@ -220,6 +220,7 @@ export async function provision(serviceId: string) {
         })
         .where(eq(services.id, serviceId));
     }
+    // Sunucu kuruldu: bildirim hatası hizmeti "Hata"ya düşürüp ikinci bir sunucu açtırmasın
     await sendMail(
       user.email,
       "Hizmetiniz hazır",
@@ -227,8 +228,8 @@ export async function provision(serviceId: string) {
         href: `${process.env.APP_URL}/panel/hizmet/${serviceId}`,
         label: "Panele git",
       }),
-    );
-    await audit(null, "service.provision", serviceId);
+    ).catch((e) => console.error("[mail]", e));
+    await audit(null, "service.provision", serviceId).catch((e) => console.error("[audit]", e));
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     await db.update(services).set({ status: "failed", suspendReason: msg.slice(0, 500) }).where(eq(services.id, serviceId));

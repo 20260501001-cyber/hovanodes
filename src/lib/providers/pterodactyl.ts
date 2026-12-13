@@ -22,6 +22,8 @@ async function call<T>(cfg: PteroConfig, key: string, path: string, init: Reques
       ...(init.headers ?? {}),
     },
     cache: "no-store",
+    // Panel yanıt vermezse iş sonsuza kadar beklemesin, kuyruktaki diğer işleri tıkamasın
+    signal: init.signal ?? AbortSignal.timeout(30_000),
   });
   if (!res.ok) throw new PteroError(res.status, await res.text());
   if (res.status === 204) return undefined as T;

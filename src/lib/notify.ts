@@ -13,6 +13,7 @@ export async function sendMail(to: string, subject: string, html: string) {
     method: "POST",
     headers: { Authorization: `Bearer ${s["resend.apiKey"]}`, "Content-Type": "application/json" },
     body: JSON.stringify({ from: s["mail.from"], to, subject, html }),
+    signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) console.error("[mail] Resend hatası", res.status, await res.text());
 }
@@ -35,6 +36,7 @@ export async function notifyDiscord(content: string) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ content: content.slice(0, 1900), allowed_mentions: { parse: [] } }),
+    signal: AbortSignal.timeout(10_000),
   }).catch((e) => console.error("[discord]", e));
 }
 

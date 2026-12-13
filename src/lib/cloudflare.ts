@@ -27,6 +27,7 @@ async function cf<T>(path: string, init: RequestInit = {}): Promise<T> {
     ...init,
     headers: { Authorization: `Bearer ${c.token}`, "Content-Type": "application/json" },
     cache: "no-store",
+    signal: AbortSignal.timeout(20_000),
   });
   const data = (await res.json()) as { success: boolean; errors?: { message: string }[]; result: T };
   if (!data.success) throw new Error("Cloudflare: " + (data.errors?.map((e) => e.message).join(", ") || res.status));

@@ -2,11 +2,16 @@ import { Queue } from "bullmq";
 import IORedis from "ioredis";
 
 export const QUEUE = "hova-jobs";
+/** Periyodik taramalar ayrı kuyrukta: yavaş bir tarama kurulum işlerini bekletmesin. */
+export const SWEEP_QUEUE = "hova-sweeps";
 
 export type JobName = "provision" | "suspend" | "unsuspend" | "terminate" | "billing-sweep" | "inactivity-sweep" | "status-sweep" | "abuse-sweep" | "abuse-scan" | "eula" | "pending-sweep" | "placement-sweep";
 export type JobData = { serviceId?: string; reason?: string; actorId?: string | null };
 
-const g = globalThis as unknown as { hovaQueue?: Queue; hovaRedis?: IORedis };
+export const SWEEPS = ["billing-sweep", "inactivity-sweep", "status-sweep", "abuse-sweep", "abuse-scan", "pending-sweep", "placement-sweep"] as const satisfies readonly JobName[];
+const isSweep = (n: JobName) => (SWEEPS as readonly string[]).includes(n);
+
+const g = globalThis as unknown as { hovaQueue?: Queue; hovaSweepQueue?: Queue; hovaRedis?: IORedis };
 
 export function redis() {
   g.hovaRedis ??= new IORedis(process.env.REDIS_URL!, { maxRetriesPerRequest: null });
@@ -18,12 +23,18 @@ export function queue() {
   return g.hovaQueue;
 }
 
+export function sweepQueue() {
+  g.hovaSweepQueue ??= new Queue(SWEEP_QUEUE, { connection: redis() });
+  return g.hovaSweepQueue;
+}
+
 export async function enqueue(name: JobName, data: JobData = {}, opts: { delay?: number; attempts?: number } = {}) {
-  await queue().add(name, data, {
-    attempts: opts.attempts ?? 3,
+  await (isSweep(name) ? sweepQueue() : queue()).add(name, data, {
+    attempts: opts.attempts ?? (isSweep(name) ? 1 : 3),
     delay: opts.delay,
     backoff: { type: "exponential", delay: 30_000 },
     removeOnComplete: 500,
+    removeOnFail: 1000,
   });
 }
 
