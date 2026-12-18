@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addMonths } from "@/lib/currency";
-import { billingAction, freeClaimDecision, freeServerAction } from "@/lib/rules";
+import { billingAction, freeClaimDecision, freeServerAction, sleepAction } from "@/lib/rules";
 
 const DAY = 86400_000;
 const cfg = { reminderDays: 3, suspendAfterDays: 1, terminateAfterDays: 7 };
@@ -45,6 +45,27 @@ describe("ücretsiz sunucu hareketsizlik", () => {
   });
   it("silinmiş sunucuya dokunmaz", () => {
     expect(freeServerAction({ ...base, status: "terminated" }, after(30), fc)).toBeNull();
+  });
+});
+
+describe("ücretsiz sunucu uyku modu", () => {
+  const t0 = new Date("2027-01-01T12:00:00Z");
+  const min = (m: number) => new Date(t0.getTime() + m * 60_000);
+  it("oyuncu yokken 15 dk sonra uyutur", () => {
+    const i = { running: true, players: 0, lastPlayerSeenAt: t0, startedAt: t0 };
+    expect(sleepAction(i, min(10), 15)).toBeNull();
+    expect(sleepAction(i, min(16), 15)).toBe("sleep");
+  });
+  it("oyuncu varken uyutmaz", () => {
+    expect(sleepAction({ running: true, players: 2, lastPlayerSeenAt: t0, startedAt: t0 }, min(60), 15)).toBe("seen");
+  });
+  it("kapalı sunucuya dokunmaz", () => {
+    expect(sleepAction({ running: false, players: 0, lastPlayerSeenAt: t0, startedAt: t0 }, min(60), 15)).toBeNull();
+  });
+  it("yeniden açılan sunucuyu eski oyuncu zamanı yüzünden hemen kapatmaz", () => {
+    const i = { running: true, players: 0, lastPlayerSeenAt: min(-600), startedAt: min(0) };
+    expect(sleepAction(i, min(5), 15)).toBeNull();
+    expect(sleepAction(i, min(20), 15)).toBe("sleep");
   });
 });
 

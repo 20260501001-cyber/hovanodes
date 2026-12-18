@@ -61,11 +61,15 @@ export function freeClaimDecision(i: FreeClaimInput): { ok: true; review: boolea
 
 export type SleepInput = { running: boolean; players: number; lastPlayerSeenAt: Date | null; startedAt: Date };
 
-/** Ücretsiz sunucu otomatik uyku: oyuncu yokken belirli süre sonra kapat. */
+/**
+ * Ücretsiz sunucu otomatik uyku: oyuncu yokken belirli süre sonra kapat.
+ * Süre, son görülen oyuncudan ya da sunucunun açıldığı andan (hangisi daha yeniyse) sayılır;
+ * böylece yeniden başlatılan sunucu eski bir "son oyuncu" zamanı yüzünden hemen kapanmaz.
+ */
 export function sleepAction(i: SleepInput, now: Date, idleMinutes: number): "sleep" | "seen" | null {
   if (i.players > 0) return "seen";
   if (!i.running) return null;
-  const last = (i.lastPlayerSeenAt ?? i.startedAt).getTime();
+  const last = Math.max(i.lastPlayerSeenAt?.getTime() ?? 0, i.startedAt.getTime());
   return now.getTime() - last >= idleMinutes * 60_000 ? "sleep" : null;
 }
 
