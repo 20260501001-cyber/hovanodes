@@ -155,6 +155,10 @@ export async function inactivitySweep(now = new Date()) {
 /**
  * Her 5 dakikada: vitrindeki ve ücretsiz Minecraft sunucularına ping atar.
  * Oyuncu sayısını günceller, ücretsiz sunucuda oyuncu yoksa uyku moduna alır.
+ *
+ * Sunucunun açık olup olmadığı Pterodactyl'den okunur (ping sadece oyuncu sayısı için):
+ * allocation IP'si 0.0.0.0 / iç ağ adresi olduğunda ya da panel sunucusu oyun portuna
+ * erişemediğinde ping hep başarısız olur ve sunucu "kapalı" sanılıp hiç uyutulmazdı.
  */
 export async function statusSweep(now = new Date()) {
   const sleepOn = await getBool("sleep.enabled");
@@ -165,35 +169,64 @@ export async function statusSweep(now = new Date()) {
     .innerJoin(products, eq(services.productId, products.id))
     .leftJoin(nodes, eq(services.nodeId, nodes.id))
     .leftJoin(providers, eq(nodes.providerId, providers.id))
-    .where(and(eq(services.status, "active"), eq(products.category, "minecraft"), isNotNull(services.serverIp)));
+    .where(and(eq(services.status, "active"), eq(products.category, "minecraft")));
 
   for (const { s, isFree, provider } of rows) {
     if (!s.listed && !isFree) continue;
-    let players = 0;
-    let max: number | null = null;
-    let running = false;
+    const pt = provider?.type === "pterodactyl" && s.externalIdentifier ? { cfg: pteroConfig(provider), id: s.externalIdentifier } : null;
+    if (!s.serverIp && !(isFree && pt)) continue;
     try {
-      const p = await mcPing(s.serverIp!, s.serverPort ?? 25565);
-      players = p.online;
-      max = p.max;
-      running = true;
-    } catch {
-      running = false;
-    }
-    const update: Partial<typeof services.$inferInsert> = { playersOnline: running ? players : null, playersMax: max };
-    if (isFree && sleepOn) {
-      const act = sleepAction({ running, players, lastPlayerSeenAt: s.lastPlayerSeenAt, startedAt: s.lastActivityAt ?? s.createdAt }, now, idle);
-      if (act === "seen") Object.assign(update, { lastPlayerSeenAt: now, sleeping: false });
-      if (act === "sleep" && provider?.type === "pterodactyl" && s.externalIdentifier) {
+      let players = 0;
+      let max: number | null = null;
+      let pinged = false;
+      if (s.serverIp) {
         try {
-          await ptero.power(pteroConfig(provider), s.externalIdentifier, "stop");
-          update.sleeping = true;
-        } catch (e) {
-          console.error("[sleep]", s.id, e);
+          const p = await mcPing(s.serverIp, s.serverPort ?? 25565);
+          players = p.online;
+          max = p.max;
+          pinged = true;
+        } catch {
+          pinged = false;
         }
       }
+
+      // Ücretsiz sunucuda gerçek durum Pterodactyl'den: running/starting/stopping/offline
+      let state: string | null = null;
+      let uptimeMs = 0;
+      if (isFree && pt) {
+        try {
+          const r = await ptero.getResources(pt.cfg, pt.id);
+          state = r.current_state;
+          uptimeMs = r.resources?.uptime ?? 0;
+        } catch (e) {
+          console.error("[status] durum okunamadı", s.id, e);
+        }
+      }
+      const running = state ? state === "running" : pinged;
+      if (state === "running" && !pinged && s.serverIp) console.warn(`[status] ${s.id}: sunucu açık ama ${s.serverIp}:${s.serverPort} ping'e yanıt vermiyor, oyuncu yok sayıldı`);
+
+      const update: Partial<typeof services.$inferInsert> = { playersOnline: pinged ? players : null, playersMax: max };
+      if (isFree && sleepOn) {
+        // Uykudayken başka yoldan (Pterodactyl paneli vb.) açıldıysa uyku işaretini kaldır
+        if (running && s.sleeping) update.sleeping = false;
+        const startedAt = uptimeMs > 0 ? new Date(now.getTime() - uptimeMs) : (s.lastActivityAt ?? s.createdAt);
+        const act = sleepAction({ running, players, lastPlayerSeenAt: s.lastPlayerSeenAt, startedAt }, now, idle);
+        if (act === "seen") Object.assign(update, { lastPlayerSeenAt: now, sleeping: false });
+        if (act === "sleep" && pt) {
+          try {
+            await ptero.power(pt.cfg, pt.id, "stop");
+            update.sleeping = true;
+            console.log(`[sleep] ${s.id} uyku moduna alındı`);
+          } catch (e) {
+            console.error("[sleep]", s.id, e);
+          }
+        }
+      }
+      await db.update(services).set(update).where(eq(services.id, s.id));
+    } catch (e) {
+      // Bir sunucudaki hata taramanın geri kalanını durdurmasın
+      console.error("[status]", s.id, e);
     }
-    await db.update(services).set(update).where(eq(services.id, s.id));
   }
 }
 
